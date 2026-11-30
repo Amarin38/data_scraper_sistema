@@ -186,7 +186,7 @@ tzdata==2026.6
     #   pandas
     #   psycopg
     #   python-dateutil
-uvicorn==0.54.0
+uvicorn==0.55.0
     # via data-scraper-sistema
 uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn
