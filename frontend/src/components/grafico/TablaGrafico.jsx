@@ -15,7 +15,6 @@ export default function TablaGrafico({
   filtrosConfig,
   exportar,
   ordenServidor = false,
-  panelAbierto,
 }) {
   const [seleccionado, setSeleccionado] = useState(null);
   const [filtros, setFiltros] = useState(null);

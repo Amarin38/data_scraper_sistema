@@ -90,7 +90,9 @@ export function useTablero(porDefecto) {
   const [listo, setListo] = useState(false); // ya se puede mostrar el tablero
   const [cargado, setCargado] = useState(false); // se cargó del servidor: recién ahí se puede guardar
   const defRef = useRef(porDefecto);
-  defRef.current = porDefecto;
+  useEffect(() => {
+    defRef.current = porDefecto;
+  });
   const base = useRef(null); // último estado sincronizado con el servidor: { estado, texto }
 
   // carga inicial desde el servidor

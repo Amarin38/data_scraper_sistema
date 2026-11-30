@@ -87,7 +87,6 @@ const filtros_parque_movil = [
 ];
 
 export default function ParqueMovilPage() {
-  const [filas, setFilas] = useState([]);
   const movil = useMovil("(max-width: 640px)");
   const [seleccionado, setSeleccionado] = useState(null);
   const [filtros, setFiltros] = useState(null);

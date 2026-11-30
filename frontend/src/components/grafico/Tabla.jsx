@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect } from "react";
 import EstadoCarga from "../loading/EstadoCarga.jsx";
 import Paginacion from "./Paginacion.jsx";
 import BotonDescargar from "./BotonDescargar.jsx";
@@ -42,17 +42,18 @@ export default function Tabla({
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
+  // Al cambiar los filtros (o el orden, si lo ordena el servidor) se vuelve a la primera página.
+  // Se ajusta durante el render y no en un efecto: así no hay un render intermedio con la página vieja
+  // y el pedido de abajo ya sale con la página 0.
+  const [previos, setPrevios] = useState({ filtros, orden });
+  if (
+    previos.filtros !== filtros ||
+    (ordenServidor && previos.orden !== orden)
+  ) {
+    setPrevios({ filtros, orden });
     setPagina(0);
     setCursores([null]);
-  }, [filtros]);
-
-  useEffect(() => {
-    if (ordenServidor) {
-      setPagina(0);
-      setCursores([null]);
-    }
-  }, [orden, ordenServidor]);
+  }
 
   useEffect(() => {
     if (!filtros) return;
@@ -109,7 +110,7 @@ export default function Tabla({
       if (esBool) return signo * (Number(!!a[k]) - Number(!!b[k]));
       if (esNum) return signo * (Number(a[k]) - Number(b[k]));
     });
-  }, [filas, orden, ordenServidor]);
+  }, [filas, orden, ordenServidor, columnas]);
 
   function cambiarOrden(campo) {
     setOrden((o) =>

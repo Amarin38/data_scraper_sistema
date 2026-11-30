@@ -81,7 +81,6 @@ export default function VistaDuracionRepuestos({
     };
   }, [datos]);
 
-  const hayMedia = datos.Media != null;
   const disc = discontinuado(datos.UltimoCambio);
   const sinMediana = datos.Mediana == null && datos.P25 != null;
 

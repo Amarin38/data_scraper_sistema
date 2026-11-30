@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { get } from "../../api/client.js";
-import { conjuntos_ep } from "../../constants.js";
 import CampoFecha from "../CampoFecha.jsx";
 
 function Campo({ titulo, clase = "", children }) {

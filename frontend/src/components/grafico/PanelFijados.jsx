@@ -185,8 +185,13 @@ function SelectorFijados({ fijados, onAlternar }) {
   );
 }
 
-export default function PanelFijados({ onSeleccionar, seleccionado }) {
-  const anio = new Date().getFullYear();
+// onCargado: avisa cuando termina la primera carga (bien o con error) para que Inicio muestre el tablero
+export default function PanelFijados({
+  onSeleccionar,
+  seleccionado,
+  onCargado,
+}) {
+  const [anio] = useState(() => new Date().getFullYear()); // fijo mientras el panel está montado
   const periodos = periodosDe(anio);
   const [datos, setDatos] = useState([]); // una lista de filas por período
   const [cargando, setCargando] = useState(true);
@@ -209,6 +214,11 @@ export default function PanelFijados({ onSeleccionar, seleccionado }) {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  // primera carga terminada (bien o con error): Inicio ya puede mostrar el tablero
+  useEffect(() => {
+    if (!cargando) onCargado?.();
+  }, [cargando, onCargado]);
 
   const alternar = async (id, estaFijado) => {
     try {

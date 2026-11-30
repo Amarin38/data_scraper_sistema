@@ -27,33 +27,46 @@ export default function Navbar() {
     (i) => pathname === norm(i.to) || pathname.startsWith(`${norm(i.to)}/`),
   );
 
-  // se cierra al navegar
-  useEffect(() => {
+  // se cierra al navegar (se ajusta durante el render: sin efecto ni render de más)
+  const [rutaPrevia, setRutaPrevia] = useState(pathname);
+  if (pathname !== rutaPrevia) {
+    setRutaPrevia(pathname);
     setAbierto(false);
-  }, [pathname]);
+  }
 
   // mide la pestaña actual para que el indicador se deslice hasta ella
   useLayoutEffect(() => {
     const el = barra.current;
     if (!el) return;
+    let r1 = 0;
+    let r2 = 0;
+    // la animación se activa recién después de pintar la primera medida (dos cuadros después):
+    // si no, el indicador "viaja" desde el borde al cargar
+    const habilitarAnimacion = () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+      r1 = requestAnimationFrame(() => {
+        r2 = requestAnimationFrame(() => setListo(true));
+      });
+    };
     const medir = () => {
       const tab = el.querySelector(".tab.activa");
       if (!tab || tab.offsetWidth === 0) return setInd(null); // celular: pestañas ocultas
       const b = el.getBoundingClientRect();
       const t = tab.getBoundingClientRect();
       setInd({ x: t.left - b.left, w: t.width });
+      habilitarAnimacion();
     };
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(el);
     document.fonts?.ready.then(medir);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+    };
   }, [pathname]);
-
-  // la animación se activa recién después de la primera medida (si no, el indicador "viaja" desde el borde al cargar)
-  useEffect(() => {
-    if (ind) setListo(true);
-  }, [ind]);
 
   // se cierra con Escape o con un toque en la barra fuera del menú
   useEffect(() => {

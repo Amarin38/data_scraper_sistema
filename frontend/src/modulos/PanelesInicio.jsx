@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import TarjetaMicro from "../components/grafico/TarjetaMicro.jsx";
 import TarjetaRanking from "../components/grafico/TarjetaRanking.jsx";
 import ListaCompacta from "../components/grafico/ListaCompacta.jsx";
@@ -8,7 +9,7 @@ import { fmt_spark, fmt_dinero, fmt_dinero_corto } from "../constants.js";
  * Catálogo de paneles de Inicio. Para sumar uno nuevo: agregar una entrada acá.
  *  - fuente: "rapidos" si usa /datos_rapidos (se pide una sola vez si hay al menos uno visible);
  *            null si el panel trae sus propios datos (solo se piden si está visible, porque solo se monta entonces).
- *  - Componente recibe { datos, cargando, error, onSeleccionar, seleccionado }.
+ *  - Componente recibe { datos, cargando, error, onSeleccionar, seleccionado, onFijadosCargados }.
  *  - vista: datos de la miniatura que se muestra al agregar (ver components/grafico/Miniatura.jsx).
  */
 
@@ -127,9 +128,17 @@ function PanelCriticos({
   );
 }
 
-function PanelFijadosInicio({ onSeleccionar, seleccionado }) {
+function PanelFijadosInicio({
+  onSeleccionar,
+  seleccionado,
+  onFijadosCargados,
+}) {
   return (
-    <PanelFijados onSeleccionar={onSeleccionar} seleccionado={seleccionado} />
+    <PanelFijados
+      onSeleccionar={onSeleccionar}
+      seleccionado={seleccionado}
+      onCargado={onFijadosCargados}
+    />
   );
 }
 

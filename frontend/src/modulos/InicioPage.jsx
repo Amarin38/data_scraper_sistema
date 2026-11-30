@@ -58,21 +58,38 @@ export default function InicioPage() {
   const refTarjetas = useRef(null);
   useMasonry(refTarjetas, JSON.stringify([ids, anchos, bloques]));
 
-  // la animación de entrada se reinicia cada vez que el navegador mueve un nodo: solo se usa al cargar
-  const [entrando, setEntrando] = useState(true);
-  useEffect(() => {
-    const t = setTimeout(() => setEntrando(false), 800);
-    return () => clearTimeout(t);
-  }, []);
-
   // /datos_rapidos se pide solo si hay algún panel visible que lo use (y una sola vez)
   const necesitaRapidos = ids.some(
     (id) => PANELES_POR_ID[id]?.fuente === "rapidos",
   );
+
+  // Primera carga: el tablero queda oculto (visibility) hasta que llegan los datos de los paneles visibles.
+  // Si se dibuja antes, las tarjetas crecen al llegar los datos y el masonry mueve las demás (CLS).
+  // Tope de 3 s por si la API tarda. Una vez mostrado no se vuelve a ocultar (agregar paneles, etc.).
+  const [fijadosListos, setFijadosListos] = useState(false);
+  const fijadosCargados = useCallback(() => setFijadosListos(true), []);
+  const [tope, setTope] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setTope(true), 3000);
+    return () => clearTimeout(t);
+  }, []);
+  const datosListos =
+    listo &&
+    (!necesitaRapidos || datos || error) &&
+    (!ids.includes("fijados") || fijadosListos);
+  const [mostrado, setMostrado] = useState(false);
+  if (!mostrado && (datosListos || tope)) setMostrado(true);
+
+  // la animación de entrada se reinicia cada vez que el navegador mueve un nodo: solo se usa al mostrar
+  const [entrando, setEntrando] = useState(true);
+  useEffect(() => {
+    if (!mostrado) return;
+    const t = setTimeout(() => setEntrando(false), 800);
+    return () => clearTimeout(t);
+  }, [mostrado]);
   useEffect(() => {
     if (!necesitaRapidos || datos) return;
     let cancelado = false;
-    setError(null);
     getDatosRapidos()
       .then((d) => !cancelado && setDatos(d))
       .catch(
@@ -99,6 +116,7 @@ export default function InicioPage() {
     error,
     onSeleccionar: setSeleccionado,
     seleccionado: idSel,
+    onFijadosCargados: fijadosCargados,
   };
   // bandeja "Agregar panel": no visibles y autorizados para este usuario (null = todavía no se sabe)
   const ocultos = PANELES.filter(
@@ -202,7 +220,7 @@ export default function InicioPage() {
       )}
 
       <div
-        className={`tarjetas${entrando ? "" : " sin-entrada"}`}
+        className={`tarjetas${!mostrado ? " esperando" : entrando ? "" : " sin-entrada"}`}
         ref={refTarjetas}
       >
         {ids.map((id) => {

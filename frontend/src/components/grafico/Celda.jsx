@@ -178,8 +178,7 @@ export default function Celda({
     cancelAnimationFrame(a.raf);
     document.removeEventListener("keydown", a.tecla);
     a.scroller.removeEventListener("scroll", a.alScroll);
-    document.body.style.userSelect = "";
-    document.body.style.cursor = "";
+    bloquearSeleccion(false);
 
     if (a.activo) {
       a.activo = false;
@@ -252,8 +251,7 @@ export default function Celda({
       a.guia = document.createElement("div");
       a.guia.className = "celda-destino";
       a.grilla.appendChild(a.guia);
-      document.body.style.userSelect = "none";
-      document.body.style.cursor = "grabbing";
+      bloquearSeleccion(true);
       setArrastrando(true);
       a.raf = requestAnimationFrame(ciclo(a));
     }
@@ -317,4 +315,11 @@ export default function Celda({
       )}
     </div>
   );
+}
+
+// bloquea la selección de texto y fija el cursor mientras se arrastra una celda
+function bloquearSeleccion(activo) {
+  const s = document.body.style;
+  s.userSelect = activo ? "none" : "";
+  s.cursor = activo ? "grabbing" : "";
 }

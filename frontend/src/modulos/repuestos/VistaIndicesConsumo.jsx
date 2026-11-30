@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { fmt_charts } from "../../constants.js";
 import Grafico from "../../components/grafico/Grafico.jsx";
 import Kpis from "../../components/grafico/Kpis.jsx";
@@ -15,12 +15,6 @@ const coma = (n, dec = 2) => Number(n).toFixed(dec).replace(".", ",");
 const color = (rel) =>
   rel > UMBRAL_ROJO ? ROJO : rel < UMBRAL_VERDE ? VERDE : GRIS;
 
-// achica la letra según el largo del nombre para que no se corte en la tarjeta
-const ajustar = (txt) => {
-  const t = String(txt);
-  const tam = t.length > 12 ? "0.6em" : t.length > 9 ? "0.75em" : "1em";
-  return <span style={{ fontSize: tam, whiteSpace: "nowrap" }}>{t}</span>;
-};
 
 export default function VistaIndicesConsumo({ datos }) {
   const oscuro = useTemaOscuro();

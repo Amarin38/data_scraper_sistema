@@ -63,7 +63,6 @@ const filtros_ficha_stock = [
 ];
 
 export default function FichaStockPage() {
-  const [filas, setFilas] = useState([]);
   const [seleccionado, setSeleccionado] = useState(null);
   const [filtros, setFiltros] = useState(null);
 

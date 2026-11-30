@@ -2,7 +2,7 @@ import { Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import Layout from "./components/layout/Layout.jsx";
 import LoginPage from "./modulos/LoginPage.jsx";
 import { useAuth } from "./auth/AuthContext.jsx";
-import { lazy, Suspense } from "react";
+import { lazy } from "react";
 
 const InicioPage = lazy(() => import("./modulos/InicioPage.jsx"));
 const RepuestosPage = lazy(
@@ -15,7 +15,6 @@ import {
   inicio_ep,
   repuestos_ep,
   ficha_stock_ep,
-  existencia_stock_ep,
   parque_movil_ep,
 } from "./constants.js";
 

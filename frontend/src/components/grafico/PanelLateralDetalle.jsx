@@ -11,9 +11,14 @@ export default function PanelLateralDetalle({
 }) {
   const pestanas = Object.keys(vistas);
   const [vista, setVista] = useState(pestanas[0]);
-  const [resultado, setResultado] = useState({ vista: null, datos: null });
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState(null);
+  // clave: qué pedido respondió este resultado. vista/datos: lo último que se mostró,
+  // que se conserva (atenuado) mientras carga el siguiente. `cargando` y `error` se derivan de la clave.
+  const [resultado, setResultado] = useState({
+    clave: null,
+    vista: null,
+    datos: null,
+    error: null,
+  });
 
   // fechas por pestaña; se reinician al cambiar de repuesto.
   // Cada vista puede declarar sus fechas iniciales con `fechas0`; si no, vale el
@@ -41,26 +46,25 @@ export default function PanelLateralDetalle({
     el.classList.add("cambio");
   }, [id]);
 
+  const clave = `${id}|${vista}|${fechas.desde}|${fechas.hasta}`;
   useEffect(() => {
     let cancelado = false;
-    setCargando(true);
-    setError(null);
     vistas[vista]
       .get(id, { desde: fechas.desde, hasta: fechas.hasta })
       .then((d) => {
-        if (!cancelado) setResultado({ vista, datos: d });
+        if (!cancelado) setResultado({ clave, vista, datos: d, error: null });
       })
       .catch((e) => {
-        if (!cancelado) setError(e.message);
-      })
-      .finally(() => {
-        if (!cancelado) setCargando(false);
+        if (!cancelado)
+          setResultado((r) => ({ ...r, clave, error: e.message }));
       });
     return () => {
       cancelado = true;
     };
-  }, [id, vista, vistas, fechas.desde, fechas.hasta]);
+  }, [clave, id, vista, vistas, fechas.desde, fechas.hasta]);
 
+  const cargando = resultado.clave !== clave;
+  const error = cargando ? null : resultado.error;
   const cargado = resultado.vista === vista;
   const datos = cargado ? resultado.datos : null;
   const hayDatos = Array.isArray(datos) ? datos.length > 0 : datos != null;

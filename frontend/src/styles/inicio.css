@@ -231,6 +231,11 @@
 /* sin animación de entrada después de cargar: al reordenar, el navegador reinserta los nodos y la reiniciaría */
 .tarjetas.sin-entrada .tarjeta { animation: none; }
 
+/* primera carga: ocultas hasta que llegan los datos (así no saltan, CLS). visibility conserva el layout
+   para que el masonry mida; sin animación mientras tanto, para que arranque recién al mostrarse */
+.tarjetas.esperando { visibility: hidden; }
+.tarjetas.esperando .tarjeta { animation: none; }
+
 /* celda: envuelve a la tarjeta y aloja las manijas para cambiar el ancho */
 .celda { position: relative; min-width: 0; align-self: start; }
 .celda > .tarjeta { width: 100%; box-sizing: border-box; }

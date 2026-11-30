@@ -11,11 +11,9 @@ export default function PanelLateral({
 }) {
   // al cerrar, se conserva el último repuesto hasta que el panel termina de bajar
   const [ultimo, setUltimo] = useState(seleccionado);
+  if (seleccionado && seleccionado !== ultimo) setUltimo(seleccionado); // se recuerda durante el render, sin efecto
   useEffect(() => {
-    if (seleccionado) {
-      setUltimo(seleccionado);
-      return;
-    }
+    if (seleccionado) return;
     const t = setTimeout(() => setUltimo(null), MS_CIERRE);
     return () => clearTimeout(t);
   }, [seleccionado]);

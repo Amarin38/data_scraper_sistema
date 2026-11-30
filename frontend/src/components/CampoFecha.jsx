@@ -66,10 +66,13 @@ export default function CampoFecha({
   }
 
   // si el valor cambia desde afuera (otro repuesto, calendario), se resincroniza
-  useEffect(() => {
+  // (durante el render, sin efecto: no hay un render con el texto viejo)
+  const [valorPrevio, setValorPrevio] = useState(valor);
+  if (valor !== valorPrevio) {
+    setValorPrevio(valor);
     setTexto(valor ? mostrar(valor) : "");
     setError(null);
-  }, [valor]);
+  }
 
   // cierra el calendario al hacer clic afuera o con Escape
   useEffect(() => {
