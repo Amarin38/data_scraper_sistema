@@ -213,9 +213,9 @@
     --kpi-sep: #cbd5e1;
     --kpi-aviso: #94a3b8;
     --kpi-disc: #b45309;                   /* año del último cambio: ámbar si el repuesto ya no se usa */
-    --kpi-prev3: #0D9445;                  /* previsión: un color por horizonte */
-    --kpi-prev6: #0D9488;
-    --kpi-prev12: #0D5C94;
+    --kpi-prev3: rgba(245, 158, 11, 0.80);                  /* previsión: un color por horizonte */
+    --kpi-prev6: rgba(245, 158, 11, 0.80);
+    --kpi-prev12: rgba(245, 158, 11, 0.80);
     --leyenda-fondo: var(--sup);
     --leyenda-borde: var(--borde);
     --leyenda-texto: var(--texto-calendario);
@@ -298,6 +298,20 @@
     --cur-move: image-set(url("/cursores/move.png") 1x, url("/cursores/move@2x.png") 2x) 12 12, move;
     --cur-help: image-set(url("/cursores/help.png") 1x, url("/cursores/help@2x.png") 2x) 4 8, help;
     --cur-crosshair: image-set(url("/cursores/crosshair.png") 1x, url("/cursores/crosshair@2x.png") 2x) 12 12, crosshair;
+
+
+    /* estacionalidad: escala YlOrRd (ColorBrewer, 9 niveles) */
+    --est-0: #ffffcc;
+    --est-1: #ffeda0;
+    --est-2: #fed976;
+    --est-3: #feb24c;
+    --est-4: #fd8d3c;
+    --est-5: #fc4e2a;
+    --est-6: #e31a1c;
+    --est-7: #bd0026;
+    --est-8: #800026;
+    --est-texto: #1f2937;
+    --est-texto-claro: #ffffff;
 }
 
 :root[data-tema="oscuro"] {
@@ -434,7 +448,6 @@
     --relieve-int-abajo-base: rgba(0, 0, 0, 0.35);
     --relieve-int-izq-pct: 0%;
     --relieve-int-izq-base: rgba(0, 0, 0, 0.3);
-
 
     /* modal */
     --velo-modal: rgba(0, 0, 0, 0.6);

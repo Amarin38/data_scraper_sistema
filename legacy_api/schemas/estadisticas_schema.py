@@ -13,6 +13,7 @@ class IndiceConsumoOut(BaseModel):
     Descripcion: str
     Deposito: CabecerasEnum
     Unidades: int
+    Coches: int
     Indice: Decimal
     IndiceGlobal: Decimal
     IndiceRelativo: Decimal
@@ -26,6 +27,9 @@ class PrevisionOut(BaseModel):
     Mes: str
     Cantidad: Decimal
     Tipo: str
+    Min: Decimal | None = None
+    Max: Decimal | None = None
+    Aviso: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -47,11 +51,16 @@ class DuracionRepuestosOut(BaseModel):
     Media: Decimal | None
     Desvio: Decimal | None
     N: int
+    Fallas30: int = 0
     Exposicion: Decimal | None = None
     UltimoCambio: date | None = None
     Mediana: Decimal | None = None
     P25: Decimal | None = None
+    P75: Decimal | None = None
     Curva: list[list[float]] = []
+    Banda: list[list[float]] = []
+    Censuras: list[list[float]] = []
+    Corte: float | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -63,3 +72,32 @@ class DuracionRepuestosOLDOut(BaseModel):
     N: int
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class CocheReincidenteOut(BaseModel):
+    Dominio: str
+    Fallas: int
+    Anios: float
+    PorAnio: float
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CochesReincidentesOut(BaseModel):
+    Promedio: float | None = None
+    Coches: list[CocheReincidenteOut] = []
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AnioEstacionalidadOut(BaseModel):
+    Anio: int
+    Meses: list[float | None]
+    Relativos: list[float | None]
+    Completo: bool
+
+
+class EstacionalidadOut(BaseModel):
+    Anios: list[AnioEstacionalidadOut] = []
+    Indices: list[float | None] = []
+    Patron: str  # marcada | leve | sin_patron | pocos_datos

@@ -664,5 +664,12 @@ desde_4 = hoy_mes - relativedelta(months=4)
 desde_12 = hoy_mes - relativedelta(months=12)
 desde_24 = hoy_mes - relativedelta(months=24)
 
+
+def desde_36() -> date:
+    """1/1 de hace 3 años hasta junio, de hace 2 desde julio: ventana de 30 a 41 meses."""
+    hoy = date.today()
+    return date(hoy.year - (3 if hoy.month <= 6 else 2), 1, 1)
+
+
 hasta_1 = hoy_mes + relativedelta(months=1)
 hasta_4 = hoy_mes + relativedelta(months=4)

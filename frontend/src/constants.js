@@ -10,7 +10,9 @@ export const existencia_stock_exportar_ep = `${existencia_stock_ep}/exportar`;
 export const estadisticas_ep = "/estadisticas";
 export const indices_ep = `${estadisticas_ep}/indices-consumo`;
 export const previsiones_ep = `${estadisticas_ep}/previsiones`;
+export const estacionalidad_ep = `${estadisticas_ep}/estacionalidad`;
 export const duraciones_ep = `${estadisticas_ep}/duracion-repuestos`;
+export const reincidentes_ep = `${estadisticas_ep}/coches-reincidentes`;
 
 export const ficha_stock_ep = "/ficha-stock";
 export const movimientos_ep = `${ficha_stock_ep}/movimientos`;

@@ -69,7 +69,7 @@ markupsafe==3.0.4
     #   flask
     #   jinja2
     #   werkzeug
-narwhals==2.29.0
+narwhals==2.30.0
     # via formulaic
 nodeenv==1.12.0
     # via pyright
@@ -82,13 +82,13 @@ numpy==2.5.5
     #   statsmodels
 openpyxl==3.1.5
     # via data-scraper-sistema
-opentelemetry-api==1.45.2
+opentelemetry-api==1.45.3
     # via fastapi
 packaging==26.4
     # via
     #   patsy
     #   statsmodels
-pandas==3.1.1
+pandas==3.1.2
     # via
     #   data-scraper-sistema
     #   formulaic

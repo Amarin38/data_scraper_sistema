@@ -1,26 +1,32 @@
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException
 
 from legacy_api.deps import DB
 from legacy_api.schemas.estadisticas_schema import (
+    CoberturaOut,
+    CochesReincidentesOut,
     DuracionRepuestosOut,
+    EstacionalidadOut,
     IndiceConsumoOut,
     PrevisionOut,
-    CoberturaOut,
 )
+from pipeline.compute.estacionalidad import estacionalidad
 from pipeline.compute.prevision import ComputePrevision
 from shared.repositories.estadisticas import (
     DuracionRepuestosRepository,
     IndiceConsumoRepository,
     PrevisionRepository,
 )
+from shared.repositories.ficha_stock_repository import FichaStockRepository
 
 router = APIRouter(prefix="/estadisticas", tags=["estadisticas"])
 repo_indice = IndiceConsumoRepository()
 repo_prevision = PrevisionRepository()
 repo_duraciones = DuracionRepuestosRepository()
+repo_ficha = FichaStockRepository()
 calculo_prevision = ComputePrevision()
+DESDE_HISTORIAL = date(2000, 1, 1)
 
 
 @router.get(
@@ -75,6 +81,28 @@ def mostrar_cobertura(
     return calculo_prevision.cobertura(db, id_repuesto, filas)
 
 
+@router.get(
+    "/estacionalidad/{id_repuesto}",
+    response_model=EstacionalidadOut,
+    status_code=200,
+    summary="Consumo mensual por año de un repuesto, índice por mes y patrón estacional (mismo período que la previsión).",
+)
+def mostrar_estacionalidad(
+    id_repuesto: int,
+    db: DB,
+    consumo_desde: date | None = None,
+    consumo_hasta: date | None = None,
+):
+    if consumo_desde and consumo_hasta and consumo_desde > consumo_hasta:
+        raise HTTPException(422, "«desde» es posterior a «hasta»")
+    desde = consumo_desde or DESDE_HISTORIAL
+    # si «desde» cae a mitad de mes, se arranca el mes siguiente (no mostrar un mes parcial)
+    if desde.day > 1:
+        desde = (desde.replace(day=1) + timedelta(days=32)).replace(day=1)
+    filas = db.execute(repo_ficha.get_serie_mensual(desde, id_repuesto)).all()
+    return estacionalidad([(f.Periodo, f.Cantidad) for f in filas], consumo_hasta)
+
+
 ## -------------------------------------------------------------------------
 
 
@@ -84,7 +112,7 @@ def mostrar_cobertura(
     status_code=200,
     summary="Devuelve la duracion de un repuesto.",
 )
-def histograma(
+def mostrar_duraciones(
     id_repuesto: int,
     db: DB,
     patentado_desde: date | None = None,
@@ -93,3 +121,13 @@ def histograma(
     return repo_duraciones.listar_por_repuesto(
         db, id_repuesto, patentado_desde, patentado_hasta
     )
+
+
+@router.get(
+    "/coches-reincidentes/{id_repuesto}",
+    response_model=CochesReincidentesOut,
+    status_code=200,
+    summary="Devuelve los coches reincidentes dada la duración de los repuestos.",
+)
+def mostrar_reincidentes(id_repuesto: int, db: DB):
+    return repo_duraciones.listar_coches_reincidentes(db, id_repuesto)

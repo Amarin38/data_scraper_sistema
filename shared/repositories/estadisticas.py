@@ -1,9 +1,11 @@
+import math
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
-from sqlalchemy import Select, case, func, literal, or_, select
+from sqlalchemy import Select, case, distinct, func, literal, or_, select
 
-from shared.core.constants import desde_24, hoy_mes
+from shared.core.constants import desde_36, hoy_mes
 from shared.core.enums import CabecerasEnum
 from shared.db.models.estadisticas.conteo_stock_model import ConteoStockModel
 from shared.db.models.estadisticas.duracion_repuestos_model import (
@@ -17,13 +19,27 @@ from shared.repositories.base_repository import BaseRepository
 
 rep_model = RepuestoModel
 
+MIN_EN_RIESGO = 10
+MAX_MARCAS_CENSURA = 60
+Z95 = 1.96
+
 
 class IndiceConsumoRepository(BaseRepository[IndiceConsumoModel]):
     model = IndiceConsumoModel
 
     def listar_por_repuesto(self, db, id_repuesto: int):
         type SelectIndice = Select[
-            int, str, str, str, CabecerasEnum, int, Decimal, Decimal, Decimal, date
+            int,
+            str,
+            str,
+            str,
+            CabecerasEnum,
+            int,
+            int,
+            Decimal,
+            Decimal,
+            Decimal,
+            date,
         ]
 
         stmt: SelectIndice = (
@@ -34,6 +50,7 @@ class IndiceConsumoRepository(BaseRepository[IndiceConsumoModel]):
                 rep_model.Descripcion,
                 self.model.Deposito,
                 self.model.Unidades,
+                self.model.Coches,
                 self.model.Indice,
                 self.model.IndiceGlobal,
                 self.model.IndiceRelativo,
@@ -63,7 +80,7 @@ class PrevisionRepository(BaseRepository[PrevisionModel]):
             )
             .where(
                 cm.IDRepuesto == id_repuesto,
-                cm.mes >= desde_24,
+                cm.mes >= desde_36(),
                 cm.mes < hoy_mes,
             )
             .order_by(mes_consumo)
@@ -96,15 +113,12 @@ class DuracionRepuestosRepository(BaseRepository[DuracionRepuestosModel]):
         patentado_desde: date | None = None,
         patentado_hasta: date | None = None,
     ):
-        # solo reposiciones: el primer período arranca en el patentado y no es confiable
         filtros = [self.model.IDRepuesto == id_repuesto, self.model.Cambio > 1]
         if patentado_desde:
             filtros.append(self.model.FechaPatentado >= patentado_desde)
         if patentado_hasta:
             filtros.append(self.model.FechaPatentado <= patentado_hasta)
 
-        # la observación termina en el último cambio registrado del repuesto:
-        # si el código se dejó de usar, las piezas "vigentes" no están en uso de verdad
         ultimo = (
             select(func.max(self.model.FechaCambio))
             .where(self.model.IDRepuesto == id_repuesto, ~self.model.Censurado)
@@ -120,6 +134,9 @@ class DuracionRepuestosRepository(BaseRepository[DuracionRepuestosModel]):
         filtros.append(or_(~self.model.Censurado, ultimo > self.model.FechaInicio))
 
         fallas = func.count().filter(~self.model.Censurado)
+        rapidas = func.count().filter(
+            ~self.model.Censurado, self.model.DuracionDias < 30
+        )
 
         fila = (
             db.execute(
@@ -135,6 +152,7 @@ class DuracionRepuestosRepository(BaseRepository[DuracionRepuestosModel]):
                         / 365.0
                     ).label("Desvio"),
                     fallas.label("N"),
+                    rapidas.label("Fallas30"),
                     (func.sum(dias) / 365.0 / func.nullif(fallas, 0)).label(
                         "Exposicion"
                     ),
@@ -161,34 +179,137 @@ class DuracionRepuestosRepository(BaseRepository[DuracionRepuestosModel]):
         resultado.update(self.kaplan_meier(filas))
         return resultado
 
+    def listar_coches_reincidentes(self, db, id_repuesto: int, limite: int = 10):
+        """Coches con más cambios por año de servicio; Promedio = tasa de toda la flota."""
+        m = self.model
+
+        MIN_ANIOS_SERVICIO = 1  # coches con menos exposición dan tasas al azar
+        MIN_FALLAS_REINCIDENTE = 3
+
+        ultimo = (
+            select(func.max(m.FechaCambio))
+            .where(m.IDRepuesto == id_repuesto, ~m.Censurado)
+            .scalar_subquery()
+        )
+        dias = case(
+            (m.Censurado, func.least(m.DuracionDias, ultimo - m.FechaInicio)),
+            else_=m.DuracionDias,
+        )
+
+        por_coche = (
+            select(
+                m.Dominio,
+                func.count().filter(~m.Censurado).label("Fallas"),
+                (func.sum(dias) / 365.0).label("Anios"),
+            )
+            .where(
+                m.IDRepuesto == id_repuesto, or_(~m.Censurado, ultimo > m.FechaInicio)
+            )
+            .group_by(m.Dominio)
+            .subquery()
+        )
+        c = por_coche.c
+
+        promedio = db.execute(
+            select(func.sum(c.Fallas) / func.nullif(func.sum(c.Anios), 0))
+        ).scalar()
+
+        por_anio = (c.Fallas / c.Anios).label("PorAnio")
+        filas = (
+            db.execute(
+                select(c.Dominio, c.Fallas, c.Anios, por_anio)
+                .where(
+                    c.Anios >= MIN_ANIOS_SERVICIO,
+                    c.Fallas >= MIN_FALLAS_REINCIDENTE,
+                )
+                .order_by(por_anio.desc())
+                .limit(limite)
+            )
+            .mappings()
+            .all()
+        )
+        return {
+            "Promedio": float(promedio) if promedio is not None else None,
+            "Coches": [dict(f) for f in filas],
+        }
+
     def kaplan_meier(self, filas):
-        """filas: (dias, fallas, censuradas) ordenadas por dias. Devuelve Mediana, P25 y Curva (años)."""
+        """filas: (dias, fallas, censuradas) ordenadas por dias.
+
+        Devuelve, en años: Mediana, P25, P75 (tiempo en que ya se cambió el 25/50/75 %),
+        Curva [t, S], Banda [t, inferior, superior] (IC 95 %, Greenwood en escala log-log),
+        Censuras [t, S] (resumidas) y Corte (None si no se corta el eje).
+        """
         en_riesgo = sum(d + c for _, d, c in filas)
         s = 1.0
-        mediana = None
-        p25 = None
-        curva = [[0.0, 1.0]]
+        greenwood = 0.0
+        p25 = mediana = p75 = None
+        corte = 0
         t_final = 0
+        pasos = [(0, 1.0, 1.0, 1.0)]  # (t, S, inferior, superior)
+        censuras = []
 
         for t, d, c in filas:
+            n = en_riesgo
+            if n >= MIN_EN_RIESGO:
+                corte = t
             if d:
-                s *= 1 - d / en_riesgo
-                curva.append([t / 365, s])
+                s *= 1 - d / n
+                if s > 0:
+                    greenwood += d / (n * (n - d))
+                    se = math.sqrt(greenwood) / abs(math.log(s))
+                    inf = s ** math.exp(Z95 * se)
+                    sup = s ** math.exp(-Z95 * se)
+                else:
+                    inf = sup = 0.0
+                pasos.append((t, s, inf, sup))
                 if p25 is None and s <= 0.75:
                     p25 = t / 365
                 if mediana is None and s <= 0.5:
                     mediana = t / 365
+                if p75 is None and s <= 0.25:
+                    p75 = t / 365
+            if c:
+                censuras.append((t, s))
             en_riesgo -= d + c
             t_final = t
 
-        if len(curva) < 2:
-            return {"Mediana": None, "P25": None, "Curva": []}
+        if len(pasos) < 2:
+            return {
+                "Mediana": None,
+                "P25": None,
+                "P75": None,
+                "Curva": [],
+                "Banda": [],
+                "Censuras": [],
+                "Corte": None,
+            }
 
-        curva.append([t_final / 365, s])  # sigue plana hasta la última observación
+        # sin ninguna falla antes del corte (muestra chica): no se corta
+        if not any(0 < p[0] <= corte for p in pasos):
+            corte = t_final
+
+        dentro: list[Any] = [p for p in pasos if p[0] <= corte]
+        if dentro[-1][0] < corte:  # sigue plana hasta el corte
+            dentro.append((corte, *dentro[-1][1:]))
+
+        # una marca por tramo (como mucho MAX_MARCAS_CENSURA)
+        ancho = (corte / MAX_MARCAS_CENSURA) or 1
+        marcas: dict[int, tuple] = {}
+        for t, s_t in censuras:
+            if t <= corte:
+                marcas.setdefault(int(t / ancho), (t, s_t))
+
+        a = lambda t: round(t / 365, 3)  # noqa: E731
+        p = lambda v: round(v, 4)  # noqa: E731
         return {
             "Mediana": mediana,
             "P25": p25,
-            "Curva": [[round(x, 3), round(y, 4)] for x, y in curva],
+            "P75": p75,
+            "Curva": [[a(t), p(s)] for t, s, _, _ in dentro],
+            "Banda": [[a(t), p(i), p(u)] for t, _, i, u in dentro],
+            "Censuras": [[a(t), p(s)] for t, s in marcas.values()],
+            "Corte": a(corte) if corte < t_final else None,
         }
 
 

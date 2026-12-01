@@ -5,6 +5,8 @@ import CampoFecha from "../../components/CampoFecha.jsx";
 
 const UMBRAL_DISCONTINUADO_ANIOS = 2;
 
+const NOMBRE_CURVA = "Sigue en uso";
+
 const discontinuado = (f) =>
   f &&
   new Date(f) <
@@ -15,12 +17,14 @@ const fmt_dec = new Intl.NumberFormat(fmt_charts.resolvedOptions().locale, {
   maximumFractionDigits: 1,
 });
 const num = (n) => fmt_dec.format(Number(n));
+const pct = (v) => `${Math.round(v * 100)} %`;
 
-// "2,9 años | 34,8 meses"
-const aniosYMeses = (a) =>
-  a == null ? null : [`${num(a)} años`, `${num(Number(a) * 12)} meses`];
-
-// "hace 3 meses", "ayer", "hoy"
+// "2,9 años | 34,8 meses"; con menos de 12 meses, solo "5,9 meses"
+const aniosYMeses = (a) => {
+  if (a == null) return null;
+  const meses = `${num(Number(a) * 12)} meses`;
+  return Number(a) * 12 >= 12 ? [`${num(a)} años`, meses] : [meses];
+}; // "hace 3 meses", "ayer", "hoy"
 const rtf = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
 const hace = (f) => {
   const dias = Math.max(0, Math.floor((Date.now() - new Date(f)) / 86400000));
@@ -36,46 +40,129 @@ export default function VistaDuracionRepuestos({
   onFechas,
 }) {
   const option = useMemo(() => {
-    const curva = datos.Curva ?? [];
-    if (curva.length < 2) return null;
-    const med = datos.Mediana != null ? Number(datos.Mediana) : null;
+    const cruda = datos.Curva ?? [];
+    if (cruda.length < 2) return null;
+
+    // el eje se corta donde quedan pocos casos en observación (lo calcula el backend)
+    const corte = datos.Corte ?? null;
+    const xFinal = corte ?? cruda[cruda.length - 1][0];
+    // hasta 2 años se muestra en meses, como la tarjeta de duración
+    const enMeses = xFinal <= 2;
+    const k = enMeses ? 12 : 1;
+    const unidad = enMeses ? "meses" : "años";
+
+    const curva = cruda.map(([x, y]) => [x * k, y]);
+    const banda = (datos.Banda ?? []).map(([x, inf, sup]) => [x * k, inf, sup]);
+    const xMax = corte != null ? corte * k : undefined;
+    const med = datos.Mediana != null ? Number(datos.Mediana) * k : null;
+    const medVisible = med != null && (xMax == null || med <= xMax);
+
+    const etiquetaMediana = {
+      show: true,
+      position: "middle",
+      formatter: `Mediana: ${num(med)} ${unidad}`,
+      color: "#fff",
+      backgroundColor: "#d64545",
+      borderRadius: 4,
+      padding: [3, 8],
+      fontWeight: 600,
+    };
 
     return {
       tooltip: {
         trigger: "axis",
-        formatter: ([p]) =>
-          `${num(p.value[0])} años (${num(p.value[0] * 12)} meses): ${Math.round(p.value[1] * 100)} % sigue en uso`,
+        confine: true,
+        formatter: (ps) => {
+          const p = ps.find((x) => x.seriesName === NOMBRE_CURVA);
+          if (!p) return "";
+          const [x, y] = p.value;
+          const b = banda.findLast((v) => v[0] <= x);
+          const margen = b
+            ? ` (probablemente entre ${pct(b[1])} y ${pct(b[2])})`
+            : "";
+          const cuando = enMeses
+            ? `${num(x)} meses`
+            : `${num(x)} años (${num(x * 12)} meses)`;
+          return `${cuando}: ${pct(y)} sigue en uso${margen}`;
+        },
       },
-      grid: { left: 45, right: 20, top: 30, bottom: 40 },
+      grid: { left: 45, right: 44, top: 30, bottom: 40 },
       xAxis: {
         type: "value",
-        name: "Años",
+        name: enMeses ? "Meses" : "Años",
         min: 0,
-        axisLabel: { formatter: (v) => num(v) },
+        max: xMax,
+        splitLine: { show: false },
+        axisLabel: { formatter: (v) => num(v), showMaxLabel: false },
       },
       yAxis: {
         type: "value",
         min: 0,
         max: 1,
+        splitLine: { lineStyle: { type: "dashed", opacity: 0.6 } },
         axisLabel: { formatter: (v) => `${Math.round(v * 100)}%` },
       },
       series: [
         {
+          name: "Inferior",
+          type: "line",
+          stack: "banda",
+          step: "end",
+          data: banda.map(([x, inf]) => [x, inf]),
+          showSymbol: false,
+          silent: true,
+          lineStyle: { opacity: 0 },
+        },
+        {
+          name: "Margen de error",
+          type: "line",
+          stack: "banda",
+          step: "end",
+          data: banda.map(([x, inf, sup]) => [x, sup - inf]),
+          showSymbol: false,
+          silent: true,
+          lineStyle: { opacity: 0 },
+          areaStyle: { color: "rgba(59, 130, 246, 0.18)" },
+        },
+        {
+          name: NOMBRE_CURVA,
           type: "line",
           step: "end",
           showSymbol: false,
           data: curva,
           itemStyle: { color: "#3b82f6" },
-          areaStyle: { color: "rgba(59, 130, 246, 0.15)" },
-          markLine:
-            med == null
-              ? undefined
-              : {
-                  symbol: "none",
-                  label: { formatter: `Mediana: ${num(med)} años` },
-                  lineStyle: { color: "#d64545", type: "dashed" },
-                  data: [{ xAxis: med }],
-                },
+          lineStyle: { width: 2.5 },
+          areaStyle: {
+            color: {
+              type: "linear",
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: "rgba(59, 130, 246, 0.28)" },
+                { offset: 1, color: "rgba(59, 130, 246, 0.03)" },
+              ],
+            },
+          },
+          // la mediana: donde la curva cruza el 50 %
+          markLine: medVisible
+            ? {
+                silent: true,
+                symbol: ["none", "circle"],
+                symbolSize: 7,
+                label: { show: false },
+                lineStyle: { color: "#d64545", type: "dashed", width: 1 },
+                itemStyle: { color: "#d64545" },
+                data: [
+                  [{ coord: [med, 0] }, { coord: [med, 0.5] }],
+                  [
+                    { coord: [0, 0.5], label: etiquetaMediana },
+                    { coord: [med, 0.5], label: etiquetaMediana },
+                  ],
+                ],
+              }
+            : undefined,
         },
       ],
     };
@@ -83,7 +170,7 @@ export default function VistaDuracionRepuestos({
 
   const disc = discontinuado(datos.UltimoCambio);
   const sinMediana = datos.Mediana == null && datos.P25 != null;
-
+  const duracion = aniosYMeses(datos.Mediana ?? datos.P25);
   return (
     <>
       <div className="kpis kpis-datos">
@@ -91,18 +178,21 @@ export default function VistaDuracionRepuestos({
           <span className="kpi-titulo">
             {sinMediana ? "Se cambia el 25 % a los" : "Duración"}
           </span>
-          <span className="kpi-valor">
-            {(() => {
-              const v = aniosYMeses(datos.Mediana ?? datos.P25);
-              return v ? (
+          <span
+            className={`kpi-valor${duracion?.length === 2 ? " largo" : ""}`}
+          >
+            {duracion ? (
+              duracion.length === 2 ? (
                 <>
-                  {v[0]} <span className="kpi-sep">|</span>{" "}
-                  <span className="kpi-meses">{v[1]}</span>
+                  {duracion[0]} <span className="kpi-sep">|</span>{" "}
+                  <span className="kpi-meses">{duracion[1]}</span>
                 </>
               ) : (
-                "—"
-              );
-            })()}
+                duracion[0]
+              )
+            ) : (
+              "—"
+            )}
           </span>
           <span className="kpi-detalle">
             {sinMediana

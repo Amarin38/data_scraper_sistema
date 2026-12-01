@@ -4,11 +4,11 @@ from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
-from dateutil.relativedelta import relativedelta
 from scipy.stats import nbinom, poisson
 from sqlalchemy.orm import Session
 from statsmodels.tsa.holtwinters import ExponentialSmoothing
 
+from shared.core.constants import desde_36
 from shared.core.enums import ModoCargaEnum, TipoPrevisionEnum
 from shared.db.models.repuesto_model import RepuestoModel
 from shared.repositories.estadisticas import PrevisionRepository
@@ -23,15 +23,47 @@ NIVEL_NORMAL = 0.95
 NIVEL_CRITICO = 0.99
 PLAZO_REPOSICION_MESES = 2
 HORIZONTE_SIMULADO = 12
-MESES_HISTORIA = 24
 VENTANA_CROSTON = 24
 MESES_SIN_SALIDAS = 6
 UMBRAL_PICO = 10
+UMBRAL_ACF_ESTACIONAL = (
+    0.5  # autocorrelación a 12 meses mínima para usar estacionalidad
+)
+TENDENCIA = None  # backtest: sin tendencia gana (err12 0,21 contra 0,24)
+PHI_TENDENCIA = None  # None = lo estima el modelo; o un valor fijo (p. ej. 0.9)
+BANDA_INF = 0.10  # banda de la previsión mensual: percentil 10 a 90 (80 %)
+BANDA_SUP = 0.90
+# aviso "previsión poco confiable" (backtest: error12 0,85 con aviso contra 0,21 sin aviso)
+MIN_FRACCION_CON_SALIDAS = 2 / 3  # meses con salidas / meses de la ventana
+CAMBIO_MIN = 0.5  # media últimos 6 meses / media de la ventana
+CAMBIO_MAX = 2.0
 
 
-def desde_defecto() -> date:
-    """Primer mes de la ventana de consumo: hoy menos MESES_HISTORIA, al día 1."""
-    return date.today().replace(day=1) - relativedelta(months=MESES_HISTORIA)
+def acf12(x) -> float:
+    """Autocorrelación a 12 meses: cuánto se parece cada mes al mismo mes del año anterior."""
+    x = np.asarray(x, dtype=float)
+    if len(x) < 30 or x.std() == 0:
+        return 0.0
+    return float(np.corrcoef(x[:-12], x[12:])[0, 1])
+
+
+def confiabilidad(salidas) -> str | None:
+    """Motivo por el que la previsión es poco confiable, o None si es confiable.
+
+    salidas: consumo mensual de la ventana, de más viejo a más nuevo.
+    """
+    y = np.asarray(salidas, dtype=float)
+    n = y.size
+    if n == 0 or y.mean() == 0:
+        return "sin_historial"
+    if np.count_nonzero(y) < n * MIN_FRACCION_CON_SALIDAS:
+        return "pocas_salidas"
+    cambio = y[-6:].mean() / y.mean()
+    if cambio < CAMBIO_MIN:
+        return "nivel_bajo"
+    if cambio >= CAMBIO_MAX:
+        return "nivel_alto"
+    return None
 
 
 class ComputePrevision:
@@ -40,7 +72,7 @@ class ComputePrevision:
         self.repo_ficha = FichaStockRepository()
 
     def serie_mensual(self, db: Session, desde: date | None = None) -> pd.DataFrame:
-        desde = desde or desde_defecto()
+        desde = desde or desde_36()
         df = pd.read_sql(
             self.repo_ficha.get_serie_mensual(desde),
             db.connection(),
@@ -72,6 +104,7 @@ class ComputePrevision:
             len(salidas) >= MIN_MESES_ESTACIONAL
             and con_salidas >= MIN_SALIDAS_ESTACIONAL
             and salidas.max() <= UMBRAL_PICO * salidas[salidas > 0].median()
+            and acf12(salidas) > UMBRAL_ACF_ESTACIONAL
         )
 
         if con_salidas < 6:
@@ -88,12 +121,15 @@ class ComputePrevision:
             try:
                 modelo = ExponentialSmoothing(
                     salidas,
-                    trend="add",
-                    damped_trend=True,
+                    trend=TENDENCIA,
+                    damped_trend=TENDENCIA is not None,
                     seasonal="add" if estacional else None,
                     seasonal_periods=12 if estacional else None,
                     initialization_method="heuristic",
-                ).fit(use_brute=False)
+                ).fit(
+                    use_brute=False,
+                    damping_trend=PHI_TENDENCIA if TENDENCIA else None,
+                )
 
                 return modelo.forecast(h).clip(
                     lower=0
@@ -114,6 +150,26 @@ class ComputePrevision:
             )
 
         return base, metodo
+
+    @staticmethod
+    def dispersion_de(consumo) -> float:
+        """Varianza / media del consumo mensual (1 = Poisson; >1 = más variable)."""
+        y = np.asarray(consumo, dtype=float)
+        media = y.mean() if y.size else 0.0
+        return float(y.var() / media) if media > 0 else 1.0
+
+    @staticmethod
+    def cuantil(q: float, mu, dispersion: float) -> np.ndarray:
+        """Cuantil `q` de una demanda con media `mu` y varianza dispersión × mu:
+        binomial negativa; Poisson si dispersión ≤ 1."""
+        mu = np.asarray(mu, dtype=float)
+        with np.errstate(all="ignore"):
+            if dispersion > 1.0001:
+                r = mu / (dispersion - 1)
+                out = nbinom.ppf(q, r, 1 / dispersion)
+            else:
+                out = poisson.ppf(q, mu)
+        return np.where(mu > 0, np.nan_to_num(out), 0)
 
     @staticmethod
     def stock_objetivo(
@@ -174,7 +230,7 @@ class ComputePrevision:
                 valores, metodo = self.compute_prevision(series[id_repuesto], horizonte)
                 filas += [
                     (id_repuesto, p.date(), float(v), metodo)
-                    for p, v in zip(futuro, valores)
+                    for p, v in zip(futuro, valores, strict=True)
                 ]
 
         df = pd.DataFrame(
@@ -203,9 +259,11 @@ class ComputePrevision:
         horizonte: int = HORIZONTE_SIMULADO,
     ) -> list[dict]:
         """Recalcula la previsión de UN repuesto con el consumo recortado a [desde, hasta].
-        Exploratorio: no guarda nada. Mismo formato que PrevisionRepository.listar_por_repuesto."""
+        Exploratorio: no guarda nada. Mismo formato que PrevisionRepository.listar_por_repuesto,
+        más Min/Max (banda P10–P90 de la demanda mensual) y Aviso (motivo de poca
+        confiabilidad, o None) en las filas de previsión."""
         ultimo = (pd.Timestamp(date.today()).to_period("M") - 1).to_timestamp()
-        ini = pd.Timestamp(desde or desde_defecto()).to_period("M").to_timestamp()
+        ini = pd.Timestamp(desde or desde_36()).to_period("M").to_timestamp()
         fin = (
             min(pd.Timestamp(hasta).to_period("M").to_timestamp(), ultimo)
             if hasta
@@ -221,7 +279,7 @@ class ComputePrevision:
         )
         db.commit()
 
-        por_mes = dict(zip(df["Periodo"], df["Cantidad"].astype(float)))
+        por_mes = dict(zip(df["Periodo"], df["Cantidad"].astype(float), strict=True))
         meses = pd.date_range(ini, fin, freq="MS")
         serie = pd.Series([por_mes.get(m, 0.0) for m in meses], index=meses)
 
@@ -231,6 +289,11 @@ class ComputePrevision:
         futuro = pd.date_range(
             fin + pd.offsets.MonthBegin(), periods=horizonte, freq="MS"
         )
+
+        d = self.dispersion_de(serie.to_numpy())
+        minimos = self.cuantil(BANDA_INF, valores, d)
+        maximos = self.cuantil(BANDA_SUP, valores, d)
+        aviso = confiabilidad(serie.to_numpy())
 
         filas = [
             {
@@ -247,8 +310,11 @@ class ComputePrevision:
                 "Mes": m.strftime("%Y-%m"),
                 "Cantidad": round(float(v), 2),
                 "Tipo": "Prevision",
+                "Min": round(float(lo), 2),
+                "Max": round(float(hi), 2),
+                "Aviso": aviso,
             }
-            for m, v in zip(futuro, valores)
+            for m, v, lo, hi in zip(futuro, valores, minimos, maximos, strict=True)
         ]
         return filas
 
@@ -283,6 +349,9 @@ class ComputePrevision:
             (f for f in filas if f["Tipo"] == "Prevision"), key=lambda f: f["Mes"]
         )
         mensual = [float(f["Cantidad"]) for f in prev]
+        d = self.dispersion_de(
+            [float(f["Cantidad"]) for f in filas if f["Tipo"] == "Consumo"]
+        )
 
         rep = db.get(RepuestoModel, id_repuesto)
         nivel = NIVEL_CRITICO if rep is not None and rep.Critico else NIVEL_NORMAL
@@ -291,7 +360,7 @@ class ComputePrevision:
             if len(mensual) < n:
                 return None
             total = sum(mensual[:n])
-            return int(poisson.ppf(nivel, total)) if total > 0 else 0
+            return int(self.cuantil(nivel, total, d)) if total > 0 else 0
 
         stock, fecha = ExistenciaStockRepository().stock_actual(db, id_repuesto)
         base = fecha or date.today()

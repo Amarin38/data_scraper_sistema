@@ -1,12 +1,19 @@
 import { createElement, lazy, Suspense } from "react";
 import { get } from "../../api/client.js";
-import { indices_ep, previsiones_ep, duraciones_ep } from "../../constants.js";
+import {
+  indices_ep,
+  previsiones_ep,
+  duraciones_ep,
+  reincidentes_ep,
+  estacionalidad_ep,
+} from "../../constants.js";
 
 // Cada vista (con ECharts y el calendario) es un chunk aparte: no se baja al abrir Inicio o Repuestos,
 // sino al abrir el panel. Suspense propio: si no, la carga sube al de Layout y blanquea la página.
 const cargarIndices = () => import("./VistaIndicesConsumo.jsx");
 const cargarPrevisiones = () => import("./VistaPrevisiones.jsx");
 const cargarDuracion = () => import("./VistaDuracionRepuestos.jsx");
+const cargarReincidentes = () => import("./VistaCochesReincidentes.jsx");
 
 function diferida(cargar) {
   const Vista = lazy(cargar);
@@ -25,6 +32,7 @@ enReposo(() => {
   cargarIndices();
   cargarPrevisiones();
   cargarDuracion();
+  cargarReincidentes();
 });
 
 const getIndice = (id) => get(`${indices_ep}/${id}`);
@@ -34,6 +42,16 @@ const getPrevision = async (id, { desde, hasta } = {}) => {
     get(`${previsiones_ep}/${id}`, params),
     get(`${previsiones_ep}/${id}/cobertura`, params),
   ]);
+
+  let est; // se pide una sola vez por repuesto y período, al abrir la píldora
+  serie.cargarEstacionalidad = () =>
+    (est ??= get(`${estacionalidad_ep}/${id}`, params).catch((e) => {
+      est = undefined;
+      throw e;
+    }));
+  // identifica repuesto + período: si cambia, el resultado guardado ya no vale
+  serie.claveEst = `${id}|${desde ?? ""}|${hasta ?? ""}`;
+
   serie.cobertura = cobertura;
   return serie;
 };
@@ -42,6 +60,7 @@ const getDuracion = (id, { desde, hasta } = {}) =>
     patentado_desde: desde,
     patentado_hasta: hasta,
   });
+const getReincidentes = (id) => get(`${reincidentes_ep}/${id}`);
 
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) =>
@@ -59,10 +78,18 @@ export const vistas = {
   Previsiones: {
     get: getPrevision,
     Vista: diferida(cargarPrevisiones),
-    fechas0: () => ({ desde: haceMeses(24), hasta: "" }),
+    fechas0: () => {
+      const h = new Date();
+      const anios = h.getMonth() < 6 ? 3 : 2;
+      return { desde: `${h.getFullYear() - anios}-01-01`, hasta: "" };
+    },
   },
   "Duracion Repuestos": {
     get: getDuracion,
     Vista: diferida(cargarDuracion),
+  },
+  "Coches Reincidentes": {
+    get: getReincidentes,
+    Vista: diferida(cargarReincidentes),
   },
 };
