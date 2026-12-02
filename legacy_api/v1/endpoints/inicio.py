@@ -1,3 +1,4 @@
+from shared.core.enums import CabecerasEnum
 from datetime import date
 from time import monotonic
 from typing import Annotated
@@ -22,6 +23,7 @@ from shared.db.models.ficha_stock_model import FichaStockModel
 from shared.db.models.repuesto_model import RepuestoModel
 from shared.db.views.consumo_mensual import t as cm
 from shared.db.views.gasto_mensual import t as gm
+from shared.db.views.gasto_mensual_deposito import t as gd
 from shared.repositories.repuesto_fijado_repository import RepuestoFijadoRepository
 
 router = APIRouter(prefix="/inicio", tags=["inicio"])
@@ -42,6 +44,9 @@ _PANEL_DE_CLAVE = {
     "importar": "importar",
     "importar_6": "importar",
     "importar_12": "importar",
+    "gasto_cab_1": "gasto_cabeceras",
+    "gasto_cab_12": "gasto_cabeceras",
+    "gasto_cab_24": "gasto_cabeceras",
 }
 
 
@@ -75,6 +80,9 @@ def get_all(db: DB):
         "importar": get_importaciones(db, 3),
         "importar_6": get_importaciones(db, 6),
         "importar_12": get_importaciones(db, 12),
+        "gasto_cab_1": get_gasto_cabeceras(db, 1),
+        "gasto_cab_12": get_gasto_cabeceras(db, 12),
+        "gasto_cab_24": get_gasto_cabeceras(db, 24),
     }
 
 
@@ -162,6 +170,24 @@ def get_importaciones(db: DB, meses: int = 3):
             codigo_col.in_(REPUESTOS_IMPORTACION),
         )
         .order_by(falta.desc())
+    )
+    return [dict(r) for r in db.execute(stmt).mappings().all()]
+
+
+def get_gasto_cabeceras(db: DB, meses: int):
+    """Gasto por depósito en los últimos `meses` meses completos (sin el mes en curso)."""
+    ini = hoy_mes - relativedelta(months=meses)
+    gasto = func.sum(gd.c.gasto)
+    stmt = (
+        select(gd.c.Deposito, gasto.label("Gasto"))
+        .where(
+            gd.c.mes >= ini,
+            gd.c.mes < hoy_mes,
+            gd.c.Deposito != CabecerasEnum.MEGABUS.value,
+        )
+        .group_by(gd.c.Deposito)
+        .having(gasto > 0)
+        .order_by(gasto.desc())
     )
     return [dict(r) for r in db.execute(stmt).mappings().all()]
 

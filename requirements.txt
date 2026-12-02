@@ -95,7 +95,7 @@ pandas==3.1.2
     #   statsmodels
 patsy==1.0.3
     # via statsmodels
-playwright==1.65.2
+playwright==1.65.3
     # via data-scraper-sistema
 psycopg==3.3.9
     # via data-scraper-sistema

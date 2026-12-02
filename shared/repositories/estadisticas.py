@@ -1,4 +1,5 @@
 import math
+from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -22,6 +23,7 @@ rep_model = RepuestoModel
 MIN_EN_RIESGO = 10
 MAX_MARCAS_CENSURA = 60
 Z95 = 1.96
+MIN_CAMBIOS_CABECERA = 30  # cabeceras con menos cambios no se muestran
 
 
 class IndiceConsumoRepository(BaseRepository[IndiceConsumoModel]):
@@ -106,13 +108,8 @@ class PrevisionRepository(BaseRepository[PrevisionModel]):
 class DuracionRepuestosRepository(BaseRepository[DuracionRepuestosModel]):
     model = DuracionRepuestosModel
 
-    def listar_por_repuesto(
-        self,
-        db,
-        id_repuesto: int,
-        patentado_desde: date | None = None,
-        patentado_hasta: date | None = None,
-    ):
+    def _ciclos(self, id_repuesto, patentado_desde, patentado_hasta):
+        """Filtros comunes, días de exposición (censurados cortados en el último cambio) y último cambio."""
         filtros = [self.model.IDRepuesto == id_repuesto, self.model.Cambio > 1]
         if patentado_desde:
             filtros.append(self.model.FechaPatentado >= patentado_desde)
@@ -132,6 +129,18 @@ class DuracionRepuestosRepository(BaseRepository[DuracionRepuestosModel]):
             else_=self.model.DuracionDias,
         )
         filtros.append(or_(~self.model.Censurado, ultimo > self.model.FechaInicio))
+        return filtros, dias, ultimo
+
+    def listar_por_repuesto(
+        self,
+        db,
+        id_repuesto: int,
+        patentado_desde: date | None = None,
+        patentado_hasta: date | None = None,
+    ):
+        filtros, dias, ultimo = self._ciclos(
+            id_repuesto, patentado_desde, patentado_hasta
+        )
 
         fallas = func.count().filter(~self.model.Censurado)
         rapidas = func.count().filter(
@@ -233,6 +242,70 @@ class DuracionRepuestosRepository(BaseRepository[DuracionRepuestosModel]):
             "Coches": [dict(f) for f in filas],
         }
 
+    def listar_por_cabecera(
+        self,
+        db,
+        id_repuesto: int,
+        patentado_desde: date | None = None,
+        patentado_hasta: date | None = None,
+    ):
+        """Por cabecera: de cada 100 repuestos, cuántos duran más que la mediana de todas.
+
+        Supera = S(mediana global) de Kaplan-Meier de la cabecera, con su IC 95 % (Inf, Sup).
+        """
+        m = self.model
+        filtros, dias, _ = self._ciclos(id_repuesto, patentado_desde, patentado_hasta)
+        filtros += [m.Deposito.is_not(None), m.Deposito != CabecerasEnum.MEGABUS]
+
+        d = dias.label("d")
+        filas = db.execute(
+            select(
+                m.Deposito,
+                d,
+                func.count().filter(~m.Censurado),
+                func.count().filter(m.Censurado),
+            )
+            .where(*filtros)
+            .group_by(m.Deposito, d)
+            .order_by(d)
+        ).all()
+
+        por_cabecera: dict[str, list] = defaultdict(list)
+        total: dict[int, list[int]] = {}
+        for dep, dd, fallas, censuradas in filas:
+            por_cabecera[dep.value].append((dd, fallas, censuradas))
+            t = total.setdefault(dd, [0, 0])
+            t[0] += fallas
+            t[1] += censuradas
+
+        referencia = self.kaplan_meier(
+            [(dd, f, c) for dd, (f, c) in sorted(total.items())]
+        )["Mediana"]
+        if referencia is None:
+            return {"Referencia": None, "Cabeceras": []}
+
+        cabeceras = []
+        for nombre, fs in por_cabecera.items():
+            cambios = sum(f for _, f, _ in fs)
+            if cambios < MIN_CAMBIOS_CABECERA:
+                continue
+            km = self.kaplan_meier(fs)
+            punto = self._escalon(km["Curva"], km["Banda"], referencia)
+            if punto is None:  # el eje de esa cabecera termina antes de la mediana
+                continue
+            s, inferior, superior = punto
+            cabeceras.append(
+                {
+                    "Cabecera": nombre,
+                    "Cambios": cambios,
+                    "Supera": s,
+                    "Inf": inferior,
+                    "Sup": superior,
+                }
+            )
+        cabeceras.sort(key=lambda r: r["Supera"], reverse=True)
+        return {"Referencia": referencia, "Cabeceras": cabeceras}
+
     def kaplan_meier(self, filas):
         """filas: (dias, fallas, censuradas) ordenadas por dias.
 
@@ -311,6 +384,14 @@ class DuracionRepuestosRepository(BaseRepository[DuracionRepuestosModel]):
             "Censuras": [[a(t), p(s)] for t, s in marcas.values()],
             "Corte": a(corte) if corte < t_final else None,
         }
+
+    @staticmethod
+    def _escalon(curva, banda, x):
+        """Valor (S, inferior, superior) de la curva escalonada en x años; None si el eje termina antes."""
+        if not curva or x > curva[-1][0]:
+            return None
+        i = max(j for j, (t, _) in enumerate(curva) if t <= x)
+        return curva[i][1], banda[i][1], banda[i][2]
 
 
 class ConteoStockRepository(BaseRepository[ConteoStockModel]):

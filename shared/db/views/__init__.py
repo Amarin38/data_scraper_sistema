@@ -9,6 +9,7 @@ from shared.db.views import (
     consumo_mensual,
     consumo_mensual_deposito,
     gasto_mensual,
+    gasto_mensual_deposito,
 )
 
 logger = logging.getLogger(__name__)
@@ -19,6 +20,7 @@ VISTAS = [
     consumo_mensual,
     consumo_mensual_deposito,
     gasto_mensual,
+    gasto_mensual_deposito,
 ]
 TABLAS_MANTENIMIENTO = ["parque_movil_historial", "duracion_repuestos"]
 

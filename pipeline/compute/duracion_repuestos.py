@@ -15,9 +15,15 @@ from sqlalchemy import (
     select,
     union_all,
 )
+from sqlalchemy.dialects.postgresql import aggregate_order_by, array_agg
 from sqlalchemy.orm import Session, aliased
 
-from shared.core.enums import TipoDuracionEnum, TipoMovEnum, TipoUsuarioEnum
+from shared.core.enums import (
+    CabecerasEnum,
+    TipoDuracionEnum,
+    TipoMovEnum,
+    TipoUsuarioEnum,
+)
 from shared.db.models.estadisticas.duracion_repuestos_model import (
     DuracionRepuestosModel,
 )
@@ -59,6 +65,7 @@ def compute_duracion(
             vigencia.Dominio,
             ficha.FechaMov.label("FechaCambio"),
             func.sum(func.abs(ficha.Cantidad)).cast(Integer).label("Unidades"),
+            func.max(ficha.Deposito).label("Deposito"),  # cabecera que hizo el cambio
         )
         .join(
             vigencia,
@@ -111,6 +118,19 @@ def compute_duracion(
         .cte("autos")
     )
     cam, aut = cambios.c, autos.c
+
+    # cabecera habitual de cada coche (la más frecuente, sin Megabus): para los repuestos nunca cambiados
+    cabecera_coche = (
+        select(
+            cam.Dominio,
+            func.mode().within_group(cam.Deposito).label("Deposito"),
+        )
+        .where(cam.Deposito != CabecerasEnum.MEGABUS)
+        .group_by(cam.Dominio)
+        .cte("cabecera_coche")
+    )
+    cc = cabecera_coche.c
+
     valido = and_(aut.Dominio == cam.Dominio, cam.FechaCambio >= aut.Patentado)
     window = {
         "partition_by": [cam.IDRepuesto, cam.Dominio],
@@ -132,6 +152,7 @@ def compute_duracion(
         cam.Unidades,
         censurado_cam.label("Censurado"),
         aut.Patentado.label("FechaPatentado"),
+        cam.Deposito.label("Deposito"),
     ).join(autos, valido)
 
     cambio_vig = func.count() + 1
@@ -139,6 +160,10 @@ def compute_duracion(
     dias_vig = aut.Fin - func.max(cam.FechaCambio)
     unidades_vig = literal(0, Integer)
     censurado_vig = literal(True, Boolean)
+    # cabecera del último cambio (donde se instaló la pieza vigente)
+    deposito_vig = array_agg(aggregate_order_by(cam.Deposito, cam.FechaCambio.desc()))[
+        1
+    ]
 
     piezas_vigentes = (
         select(
@@ -151,6 +176,7 @@ def compute_duracion(
             unidades_vig.label("Unidades"),
             censurado_vig.label("Censurado"),
             aut.Patentado.label("FechaPatentado"),
+            deposito_vig.label("Deposito"),
         )
         .join(autos, valido)
         .group_by(cam.IDRepuesto, cam.Dominio, aut.Fin, aut.Patentado)
@@ -211,6 +237,7 @@ def compute_duracion(
             literal(0, Integer).label("Unidades"),
             literal(True, Boolean).label("Censurado"),
             aut.Patentado.label("FechaPatentado"),
+            cc.Deposito.label("Deposito"),
         )
         .select_from(modelos)
         .join(
@@ -218,6 +245,7 @@ def compute_duracion(
             and_(pm_todos.IDChasis == mod.IDChasis, pm_todos.IDMotor == mod.IDMotor),
         )
         .join(autos, aut.Dominio == pm_todos.Dominio)
+        .join(cabecera_coche, cc.Dominio == aut.Dominio, isouter=True)
         .where(nunca_cambiado, aut.Fin > aut.Patentado)
     )
 
@@ -232,6 +260,7 @@ def compute_duracion(
         "Unidades",
         "Censurado",
         "FechaPatentado",
+        "Deposito",
     ]
     db.execute(delete(duracion))
     return db.execute(  # type: ignore

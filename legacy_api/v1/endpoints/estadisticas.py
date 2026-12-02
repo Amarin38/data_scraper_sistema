@@ -6,6 +6,7 @@ from legacy_api.deps import DB
 from legacy_api.schemas.estadisticas_schema import (
     CoberturaOut,
     CochesReincidentesOut,
+    DuracionCabecerasOut,
     DuracionRepuestosOut,
     EstacionalidadOut,
     IndiceConsumoOut,
@@ -131,3 +132,18 @@ def mostrar_duraciones(
 )
 def mostrar_reincidentes(id_repuesto: int, db: DB):
     return repo_duraciones.listar_coches_reincidentes(db, id_repuesto)
+
+
+@router.get(
+    "/duracion-cabeceras/{id_repuesto}",
+    response_model=DuracionCabecerasOut,
+)
+def mostrar_duracion_cabeceras(
+    id_repuesto: int,
+    db: DB,
+    patentado_desde: date | None = None,
+    patentado_hasta: date | None = None,
+):
+    return repo_duraciones.listar_por_cabecera(
+        db, id_repuesto, patentado_desde, patentado_hasta
+    )

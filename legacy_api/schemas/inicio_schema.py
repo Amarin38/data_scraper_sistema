@@ -60,6 +60,13 @@ class RepuestoBusquedaOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class GastoCabecera(BaseModel):
+    Deposito: str
+    Gasto: Decimal
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class DatosRapidosOut(BaseModel):
     mayor_stock: list[ArtMayorStock]
     mayor_gasto: list[ArtMayorGasto]
@@ -67,3 +74,6 @@ class DatosRapidosOut(BaseModel):
     importar: list[Importar]
     importar_6: list[Importar] = []
     importar_12: list[Importar] = []
+    gasto_cab_1: list[GastoCabecera] = []
+    gasto_cab_12: list[GastoCabecera] = []
+    gasto_cab_24: list[GastoCabecera] = []

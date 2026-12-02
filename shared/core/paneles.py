@@ -8,6 +8,7 @@ PANELES_ROLES: dict[str, frozenset[Rol]] = {
     "importar": _TODOS,
     "criticos": _TODOS,
     "gasto": _TODOS,
+    "gasto_cabeceras": _GESTION,
 }
 
 

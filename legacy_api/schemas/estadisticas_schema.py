@@ -101,3 +101,16 @@ class EstacionalidadOut(BaseModel):
     Anios: list[AnioEstacionalidadOut] = []
     Indices: list[float | None] = []
     Patron: str  # marcada | leve | sin_patron | pocos_datos
+
+
+class CabeceraDuracionOut(BaseModel):
+    Cabecera: str
+    Cambios: int
+    Supera: float  # fracción (0–1) de repuestos que duran más que la mediana global
+    Inf: float
+    Sup: float
+
+
+class DuracionCabecerasOut(BaseModel):
+    Referencia: float | None = None  # mediana global, en años
+    Cabeceras: list[CabeceraDuracionOut] = []
