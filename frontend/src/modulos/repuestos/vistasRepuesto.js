@@ -6,6 +6,7 @@ import {
   duraciones_ep,
   reincidentes_ep,
   estacionalidad_ep,
+  duracion_cabeceras_ep,
 } from "../../constants.js";
 
 // Cada vista (con ECharts y el calendario) es un chunk aparte: no se baja al abrir Inicio o Repuestos,
@@ -55,11 +56,19 @@ const getPrevision = async (id, { desde, hasta } = {}) => {
   serie.cobertura = cobertura;
   return serie;
 };
-const getDuracion = (id, { desde, hasta } = {}) =>
-  get(`${duraciones_ep}/${id}`, {
-    patentado_desde: desde,
-    patentado_hasta: hasta,
-  });
+const getDuracion = async (id, { desde, hasta } = {}) => {
+  const params = { patentado_desde: desde, patentado_hasta: hasta };
+  const datos = await get(`${duraciones_ep}/${id}`, params);
+
+  let cab; // se pide una sola vez por repuesto y período, al abrir la píldora
+  datos.cargarCabeceras = () =>
+    (cab ??= get(`${duracion_cabeceras_ep}/${id}`, params).catch((e) => {
+      cab = undefined;
+      throw e;
+    }));
+  datos.claveCab = `${id}|${desde ?? ""}|${hasta ?? ""}`;
+  return datos;
+};
 const getReincidentes = (id) => get(`${reincidentes_ep}/${id}`);
 
 const pad = (n) => String(n).padStart(2, "0");

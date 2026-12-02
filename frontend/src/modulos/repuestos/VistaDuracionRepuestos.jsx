@@ -1,11 +1,19 @@
+import { useEffect, useMemo, useState } from "react";
 import { fmt_charts } from "../../constants.js";
 import Grafico from "../../components/grafico/Grafico.jsx";
-import { useMemo } from "react";
+import SelectorPildoras from "../../components/grafico/SelectorPildoras.jsx";
 import CampoFecha from "../../components/CampoFecha.jsx";
+import ListaCabeceras from "./ListaCabeceras.jsx";
+import Spinner from "../../components/loading/Spinner.jsx";
 
 const UMBRAL_DISCONTINUADO_ANIOS = 2;
 
 const NOMBRE_CURVA = "Sigue en uso";
+
+const VISTAS = [
+  { id: "general", etiqueta: "General" },
+  { id: "cabeceras", etiqueta: "Por cabecera" },
+];
 
 const discontinuado = (f) =>
   f &&
@@ -39,6 +47,28 @@ export default function VistaDuracionRepuestos({
   hasta = "",
   onFechas,
 }) {
+  const [vista, setVista] = useState("general");
+  const hayCabeceras = !!datos.cargarCabeceras;
+  const modo = hayCabeceras ? vista : "general";
+
+  // las cabeceras se piden recién al abrir la píldora
+  const [cabRes, setCabRes] = useState({ id: null, datos: null, error: false });
+  const cab = cabRes.id === datos.claveCab ? cabRes.datos : null;
+  const errorCab = cabRes.id === datos.claveCab && cabRes.error;
+
+  useEffect(() => {
+    if (modo !== "cabeceras" || cab || errorCab) return;
+    let vivo = true;
+    const id = datos.claveCab;
+    datos
+      .cargarCabeceras()
+      .then((r) => vivo && setCabRes({ id, datos: r, error: false }))
+      .catch(() => vivo && setCabRes({ id, datos: null, error: true }));
+    return () => {
+      vivo = false;
+    };
+  }, [modo, cab, errorCab, datos]);
+
   const option = useMemo(() => {
     const cruda = datos.Curva ?? [];
     if (cruda.length < 2) return null;
@@ -171,6 +201,8 @@ export default function VistaDuracionRepuestos({
   const disc = discontinuado(datos.UltimoCambio);
   const sinMediana = datos.Mediana == null && datos.P25 != null;
   const duracion = aniosYMeses(datos.Mediana ?? datos.P25);
+  const referencia =
+    cab?.Referencia != null ? aniosYMeses(cab.Referencia).join(" · ") : null;
   return (
     <>
       <div className="kpis kpis-datos">
@@ -245,11 +277,36 @@ export default function VistaDuracionRepuestos({
       </div>
 
       <div className="grafico-card">
-        {option ? (
-          <Grafico option={option} alto="100%" />
-        ) : (
-          <p className="vacio-grafico">Sin datos suficientes para este rango</p>
+        {hayCabeceras && (
+          <div
+            className="previsiones-modo"
+            style={{ "--acento-tarjeta": "var(--acento)" }}
+          >
+            <SelectorPildoras
+              opciones={VISTAS}
+              valor={modo}
+              onCambio={setVista}
+              etiqueta="Vista del gráfico"
+            />
+          </div>
         )}
+        <div className="previsiones-cuerpo">
+          {modo === "cabeceras" ? (
+            cab ? (
+              <ListaCabeceras datos={cab} referencia={referencia} />
+            ) : (
+              <p className="vacio-grafico">
+                {errorCab ? "No se pudieron cargar las cabeceras" : <Spinner />}
+              </p>
+            )
+          ) : option ? (
+            <Grafico option={option} alto="100%" />
+          ) : (
+            <p className="vacio-grafico">
+              Sin datos suficientes para este rango
+            </p>
+          )}
+        </div>
       </div>
     </>
   );

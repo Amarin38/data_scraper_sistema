@@ -55,20 +55,7 @@ export default function MenuUsuario() {
           <span className="usuario-nombre">{user}</span>
           <span className="usuario-rol">{tipo}</span>
         </span>
-        <svg
-          className="usuario-flecha"
-          width="12"
-          height="12"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3" />
-        </svg>
+        <i className="flecha usuario-flecha" aria-hidden="true" />
       </button>
 
       {abierto && (

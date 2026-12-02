@@ -11,6 +11,7 @@
     /* Layout */
     --ancho-panel: max(320px, min(max(560px, 45vw), 800px, calc(100vw - 420px)));
     --alto-barra: 46px;
+    --inicio-difuminado: 5px;
 
     /* Líneas y acentos */
     --borde: #e2e8f0;
@@ -312,6 +313,10 @@
     --est-8: #800026;
     --est-texto: #1f2937;
     --est-texto-claro: #ffffff;
+
+    --dur-mas: var(--ok-texto);
+    --dur-menos: var(--mal-texto);
+    --dur-igual: var(--texto-tenue);
 }
 
 :root[data-tema="oscuro"] {

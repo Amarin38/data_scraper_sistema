@@ -204,8 +204,7 @@
   text-transform: uppercase;
 }
 
-.usuario-flecha { flex: none; color: var(--nb-icono); transition: color var(--t-rapida); }
-.usuario-disparador[aria-expanded="true"] .usuario-flecha { color: var(--nb-icono-activo); }
+.usuario-flecha { flex: none; }
 
 /* un color por rol: el nombre de la clase es el que manda el backend */
 .navbar-usuario.Owner { --rol: var(--rol-owner); }

@@ -118,21 +118,8 @@
 .badge.aviso  { background: var(--badge-aviso-fondo);  color: var(--badge-aviso-texto); }
 .badge.neutro { background: var(--badge-neutro-fondo); color: var(--badge-neutro-texto); }
 
-/* flecha de orden: triángulo redondeado del tamaño del texto */
-.flecha {
-  display: inline-block;
-  width: 0.9em;
-  height: 0.9em;
-  margin-left: 3px;
-  vertical-align: -0.1em;
-  background: currentColor;
-  color: var(--acento);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 3 L14 12 H2 Z' fill='black' stroke='black' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 3 L14 12 H2 Z' fill='black' stroke='black' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  transition: transform var(--t-media) var(--curva);
-}
-.flecha.asc  { transform: none; }
-.flecha.desc { transform: rotate(180deg); }
+/* flecha de orden: solo el espaciado; la flecha sale de flecha.css */
+.tabla-repuestos th .flecha { margin-left: 3px; vertical-align: -0.1em; }
 
 /* ---------- paginación: barra ---------- */
 .paginacion {
@@ -187,22 +174,10 @@
   color: var(--texto-sobre-acento);
 }
 
-/* flechas ‹ › dibujadas con bordes: centradas en el círculo, sin depender de la fuente */
+/* botones ‹ › del paginador: la flecha sale de flecha.css (<i className="flecha izq|der" />) */
 .paginacion .pag-grupo .pag-nav {
-  font-size: 0;                                  /* oculta el carácter */
-}
-.paginacion .pag-grupo .pag-nav::before {
-  content: "";
-  box-sizing: border-box;
-  width: 8px;
-  height: 8px;
-  border-top: 2px solid currentColor;
-  border-right: 2px solid currentColor;
-  border-radius: 1px;
-  transform: translateX(-2px) rotate(45deg);     /* › : el trazo pesa a la derecha, se corre a la izquierda */
-}
-.paginacion .pag-grupo .pag-nav:first-child::before {
-  transform: translateX(2px) rotate(-135deg);    /* ‹ */
+  display: grid;
+  place-items: center;
 }
 
 .paginacion .pag-grupo button:focus-visible { outline-offset: 0; }

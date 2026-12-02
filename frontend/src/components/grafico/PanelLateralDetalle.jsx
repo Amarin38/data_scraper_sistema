@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Pestana from "./Pestana.jsx";
 import EstadoCarga from "../loading/EstadoCarga.jsx";
 import { fechaHoy } from "../../constants.js";
+import { useFlechasPestanas } from "../../hooks/useFlechasPestanas.js";
 
 export default function PanelLateralDetalle({
   vistas,
@@ -11,6 +12,7 @@ export default function PanelLateralDetalle({
 }) {
   const pestanas = Object.keys(vistas);
   const [vista, setVista] = useState(pestanas[0]);
+  const { marco, flechas, mover } = useFlechasPestanas();
   // clave: qué pedido respondió este resultado. vista/datos: lo último que se mostró,
   // que se conserva (atenuado) mientras carga el siguiente. `cargando` y `error` se derivan de la clave.
   const [resultado, setResultado] = useState({
@@ -72,20 +74,36 @@ export default function PanelLateralDetalle({
 
   return (
     <div className="panel-detalle">
-      <Pestana
-        items={pestanas}
-        activa={vista}
-        onCambiar={setVista}
-        clase="panel-tab"
-      >
-        <button
-          className="panel-tab cerrar"
-          onClick={onCerrar}
-          aria-label="Cerrar"
+      <div className="panel-tabs-marco" ref={marco}>
+        <Pestana
+          items={pestanas}
+          activa={vista}
+          onCambiar={setVista}
+          clase="panel-tab"
         >
-          ✕
-        </button>
-      </Pestana>
+          <button
+            className="panel-tab cerrar"
+            onClick={onCerrar}
+            aria-label="Cerrar"
+          >
+            ✕
+          </button>
+        </Pestana>
+        {flechas.izq && (
+          <button
+            className="panel-flecha izq"
+            onClick={() => mover(-1)}
+            aria-label="Pestañas anteriores"
+          />
+        )}
+        {flechas.der && (
+          <button
+            className="panel-flecha der"
+            onClick={() => mover(1)}
+            aria-label="Más pestañas"
+          />
+        )}
+      </div>
       <div
         className="panel-cuerpo"
         ref={cuerpo}

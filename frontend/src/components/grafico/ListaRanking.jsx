@@ -63,7 +63,8 @@ export default function ListaRanking({
             className="lb-barra"
             style={{
               width: `${(Number(f[campoBarra]) / max) * 100}%`,
-              background: color,
+              "--tono": color,
+              "--i": i,
             }}
           />
         </div>

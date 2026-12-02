@@ -32,7 +32,7 @@
 
 .filtros select { max-width: 100%; field-sizing: content; }
 
-/* flecha propia, igual en todos los navegadores: triángulo azul (= .flecha de tabla.css) que se da vuelta al abrir */
+/* flecha del select: la dibuja flecha.css; acá solo la posición */
 .filtro > select {
   -webkit-appearance: none;
   appearance: none;
@@ -40,19 +40,11 @@
 }
 .filtro:has(> select) { position: relative; }
 .filtro:has(> select)::after {
-  content: "";
   position: absolute;
   right: 12px;
   bottom: calc((var(--alto-campo) - var(--flecha-tam)) / 2);   /* centrada en el select */
-  width: var(--flecha-tam);
-  height: var(--flecha-tam);
-  background: var(--acento);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 13 L14 4 H2 Z' fill='black' stroke='black' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 13 L14 4 H2 Z' fill='black' stroke='black' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
   pointer-events: none;         /* el clic le llega al select */
-  transition: transform var(--t-rapida);
 }
-.filtro:has(> select:open)::after { transform: rotate(180deg); }   /* ▲ al abrir */
 
 /* foco unificado: mismo aspecto que la caja numérica */
 .filtros input:not([type="checkbox"]):focus,

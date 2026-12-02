@@ -12,6 +12,7 @@ export const indices_ep = `${estadisticas_ep}/indices-consumo`;
 export const previsiones_ep = `${estadisticas_ep}/previsiones`;
 export const estacionalidad_ep = `${estadisticas_ep}/estacionalidad`;
 export const duraciones_ep = `${estadisticas_ep}/duracion-repuestos`;
+export const duracion_cabeceras_ep = `${estadisticas_ep}/duracion-cabeceras`;
 export const reincidentes_ep = `${estadisticas_ep}/coches-reincidentes`;
 
 export const ficha_stock_ep = "/ficha-stock";
@@ -33,6 +34,23 @@ export const motor_modelos_ep = `${parque_movil_ep}/motor-modelos`;
 
 export const fecha_hoy = () => new Date().toLocaleDateString("en-CA");
 
+const ESCALAS = [
+  [1e9, "MM"],
+  [1e6, "M"],
+  [1e3, "K"],
+];
+const fmt_corto_num = new Intl.NumberFormat("es-AR", {
+  maximumFractionDigits: 1,
+});
+
+export function fmt_monto_corto(v) {
+  const n = Number(v);
+  const [div, sufijo] = ESCALAS.find(([d]) => Math.abs(n) >= d) ?? [1, ""];
+  return `$ ${fmt_corto_num.format(n / div)}${sufijo ? ` ${sufijo}` : ""}`;
+}
+
+export const fmt_dinero_corto = { format: fmt_monto_corto };
+
 export const fmt_spark = new Intl.NumberFormat("es-AR", {
   maximumFractionDigits: 0,
 });
@@ -41,14 +59,6 @@ export const fmt_dinero = new Intl.NumberFormat("es-AR", {
   style: "currency",
   currency: "ARS",
   maximumFractionDigits: 0,
-});
-
-// dinero abreviado para ejes y etiquetas chicas: $ 1,2 M
-export const fmt_dinero_corto = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-  notation: "compact",
-  maximumFractionDigits: 1,
 });
 
 export const fmt_charts = new Intl.NumberFormat("es-AR", {

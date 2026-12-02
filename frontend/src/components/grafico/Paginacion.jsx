@@ -77,9 +77,9 @@ export default function Paginacion({
           className="pag-nav"
           disabled={pagina === 0}
           onClick={onAnterior}
-          aria-label="Anterior"
+          aria-label="Página anterior"
         >
-          ‹
+          <i className="flecha izq" />
         </button>
 
         {modo === "offset" ? (
@@ -106,9 +106,9 @@ export default function Paginacion({
           className="pag-nav"
           disabled={!haySiguiente}
           onClick={onSiguiente}
-          aria-label="Siguiente"
+          aria-label="Página siguiente"
         >
-          ›
+          <i className="flecha der" />
         </button>
       </div>
 

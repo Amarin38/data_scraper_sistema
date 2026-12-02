@@ -144,8 +144,6 @@
     font-weight: 600;
     color: var(--texto-calendario);
   }
-  .filtros-toggle svg { transition: transform var(--t-media); }
-  .filtros.abierto .filtros-toggle svg { transform: rotate(180deg); }
   .filtros:not(.abierto) > :not(.filtros-toggle) { display: none; }
 
   .filtros .filtro,

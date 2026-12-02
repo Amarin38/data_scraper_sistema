@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { fmt_charts } from "../../constants.js";
+import { fmt_charts, inicio_ep } from "../../constants.js";
+import { useMediaQuery } from "../../hooks/useMediaQuery.js";
 import Grafico from "../../components/grafico/Grafico.jsx";
 import Kpis from "../../components/grafico/Kpis.jsx";
 import SelectorPildoras from "../../components/grafico/SelectorPildoras.jsx";
 import CampoFecha from "../../components/CampoFecha.jsx";
 import { useTemaOscuro } from "../../hooks/useTemaOscuro.js";
 import GrillaEstacionalidad from "./GrillaEstacionalidad.jsx";
+import Spinner from "../../components/loading/Spinner.jsx";
 
 const fmtFecha = (iso) => iso.split("-").reverse().join("/");
 
@@ -58,6 +60,15 @@ export default function VistaPrevisiones({
   const [estRes, setEstRes] = useState({ id: null, datos: null, error: false });
   const est = estRes.id === datos.claveEst ? estRes.datos : null;
   const errorEst = estRes.id === datos.claveEst && estRes.error;
+
+  // período de consumo: abierto por defecto solo en Inicio y en desktop;
+  // reacciona al redimensionar la ventana
+  const esMovil = useMediaQuery("(max-width: 768px)");
+  const porDefecto = !esMovil && window.location.pathname === inicio_ep;
+  const [filtro, setFiltro] = useState({ movil: esMovil, abierto: porDefecto });
+  if (filtro.movil !== esMovil) {
+    setFiltro({ movil: esMovil, abierto: porDefecto });
+  }
 
   // el stock proyectado necesita stock y previsión; sin eso solo hay consumo
   const hayProyeccion =
@@ -476,23 +487,38 @@ export default function VistaPrevisiones({
       </div>
 
       {onFechas && (
-        <div className="kpis kpis-filtros">
-          <CampoFecha
-            titulo="Consumo desde"
-            valor={desde}
-            max={hasta}
-            onCommit={(v) => onFechas({ desde: v, hasta })}
-          />
-          <CampoFecha
-            titulo="Consumo hasta"
-            valor={hasta}
-            min={desde}
-            alinear="derecha"
-            onCommit={(v) => onFechas({ desde, hasta: v })}
-          />
-        </div>
+        <details
+          className="filtro-desplegable"
+          open={filtro.abierto}
+          onToggle={(e) => {
+            const abierto = e.currentTarget.open;
+            if (abierto !== filtro.abierto) setFiltro({ ...filtro, abierto });
+          }}
+        >
+          <summary>
+            <span className="filtro-titulo">Período de consumo</span>
+            <span className="filtro-valor">
+              {desde ? fmtFecha(desde) : "inicio"} –{" "}
+              {hasta ? fmtFecha(hasta) : "hoy"}
+            </span>
+          </summary>
+          <div className="kpis kpis-filtros">
+            <CampoFecha
+              titulo="Consumo desde"
+              valor={desde}
+              max={hasta}
+              onCommit={(v) => onFechas({ desde: v, hasta })}
+            />
+            <CampoFecha
+              titulo="Consumo hasta"
+              valor={hasta}
+              min={desde}
+              alinear="derecha"
+              onCommit={(v) => onFechas({ desde, hasta: v })}
+            />
+          </div>
+        </details>
       )}
-
       {avisos.length > 0 && (
         <div className="kpis kpis-avisos">
           {avisos.map((t) => (
@@ -523,7 +549,7 @@ export default function VistaPrevisiones({
               <GrillaEstacionalidad datos={est} />
             ) : (
               <p className="vacio-grafico">
-                {errorEst ? "No se pudo cargar la estacionalidad" : "Cargando…"}
+                {errorEst ? "No se pudo cargar la estacionalidad" : <Spinner />}
               </p>
             )
           ) : (

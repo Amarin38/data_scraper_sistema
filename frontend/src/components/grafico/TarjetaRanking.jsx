@@ -96,6 +96,7 @@ export default function TarjetaRanking({
       vacio={!cargando && lista.length === 0}
     >
       <ListaRanking
+        key={actual.id}
         filas={lista}
         codigo={codigo}
         descripcion={descripcion}

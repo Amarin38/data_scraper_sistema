@@ -3,8 +3,15 @@ import TarjetaMicro from "../components/grafico/TarjetaMicro.jsx";
 import TarjetaRanking from "../components/grafico/TarjetaRanking.jsx";
 import ListaCompacta from "../components/grafico/ListaCompacta.jsx";
 import PanelFijados from "../components/grafico/PanelFijados.jsx";
-import { fmt_spark, fmt_dinero, fmt_dinero_corto } from "../constants.js";
-
+import {
+  fmt_spark,
+  fmt_dinero,
+  fmt_dinero_corto,
+  fmt_monto_corto,
+} from "../constants.js";
+import { useState } from "react";
+import SelectorPildoras from "../components/grafico/SelectorPildoras.jsx";
+import ListaGastoCabeceras from "../components/grafico/ListaGastoCabeceras.jsx";
 /*
  * Catálogo de paneles de Inicio. Para sumar uno nuevo: agregar una entrada acá.
  *  - fuente: "rapidos" si usa /datos_rapidos (se pide una sola vez si hay al menos uno visible);
@@ -14,6 +21,21 @@ import { fmt_spark, fmt_dinero, fmt_dinero_corto } from "../constants.js";
  */
 
 const HORIZONTES = [3, 6, 12];
+const VIOLETA = "#8b5cf6";
+const PERIODOS_CAB = [
+  { id: 1, etiqueta: "Último mes", titulo: "Gasto por cabecera (último mes)" },
+  {
+    id: 12,
+    etiqueta: "12 meses",
+    titulo: "Gasto por cabecera (últimos 12 meses)",
+  },
+  {
+    id: 24,
+    etiqueta: "24 meses",
+    titulo: "Gasto por cabecera (últimos 24 meses)",
+  },
+];
+
 const num = (v) => fmt_spark.format(Number(v));
 
 function PanelImportar({
@@ -96,6 +118,36 @@ function PanelGasto({ datos, cargando, error, onSeleccionar, seleccionado }) {
       error={error}
       posicion={false}
     />
+  );
+}
+
+function PanelGastoCabeceras({ datos, cargando, error }) {
+  const [sel, setSel] = useState(12);
+  const periodo = PERIODOS_CAB.find((p) => p.id === sel);
+  const filas = datos?.[`gasto_cab_${sel}`] ?? [];
+  const total = filas.reduce((s, f) => s + Number(f.Gasto), 0);
+
+  return (
+    <TarjetaMicro
+      titulo={periodo.titulo}
+      cols={2}
+      acento={VIOLETA}
+      valor={fmt_monto_corto(total)}
+      detalle={`Gasto de las cabeceras · ${filas.length}`}
+      acciones={
+        <SelectorPildoras
+          opciones={PERIODOS_CAB}
+          valor={sel}
+          onCambio={setSel}
+          etiqueta="Período del gasto"
+        />
+      }
+      cargando={cargando}
+      error={error}
+      vacio={!cargando && filas.length === 0}
+    >
+      <ListaGastoCabeceras key={sel} datos={filas} />
+    </TarjetaMicro>
   );
 }
 
@@ -197,6 +249,20 @@ export const PANELES = [
       color: "#F54927",
       pildoras: 2,
       filas: [100, 55, 42, 25, 14],
+    },
+  },
+  {
+    id: "gasto_cabeceras",
+    titulo: "Gasto por cabecera",
+    descripcion: "Pesos gastados por cada cabecera: último mes, 12 y 24 meses",
+    fuente: "rapidos",
+    Componente: PanelGastoCabeceras,
+    vista: {
+      titulo: "Gasto por cabecera",
+      valor: "$ 18 M",
+      color: VIOLETA,
+      pildoras: 3,
+      filas: [100, 78, 60, 44, 30, 18],
     },
   },
 ];

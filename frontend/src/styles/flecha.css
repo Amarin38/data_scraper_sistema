@@ -1,0 +1,55 @@
+/* ==========================================================
+   FLECHA: única definición. Forma, tamaño, color y giros se cambian SOLO acá.
+   ========================================================== */
+:root {
+  --flecha-tam: 12px;
+  --flecha-color: var(--acento);
+
+  /* giros: la flecha base apunta hacia abajo */
+  --giro-izq: 90deg;
+  --giro-der: -90deg;
+  --giro-arriba: 180deg;
+
+  /* forma: triángulo redondeado (la misma de siempre), sirve de máscara */
+  --flecha-forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 13 L14 4 H2 Z' fill='black' stroke='black' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ---- dirección: el "anfitrión" define --flecha-giro y la flecha
+        (él mismo o su pseudo-elemento) lo hereda. Sin clase: apunta abajo. ---- */
+.flecha.izq,
+.panel-flecha.izq
+/* , …   ← sumá acá los que apunten a la izquierda */ { --flecha-giro: var(--giro-izq); }
+
+.flecha.der,
+.panel-flecha.der
+/* , …   ← sumá acá los que apunten a la derecha */ { --flecha-giro: var(--giro-der); }
+
+.flecha.arriba,
+.flecha.asc,
+.filtro:has(> select:open),
+.filtro-desplegable[open] > summary,
+.usuario-disparador[aria-expanded="true"] .usuario-flecha,
+.filtros-toggle[aria-expanded="true"]                                /* filtros desplegados (celular) */
+/* , …   ← sumá acá los que apunten arriba */ { --flecha-giro: var(--giro-arriba); }
+
+/* ---- 1) elemento: <i className="flecha izq" />
+        2) pseudo-elemento: agregá acá el selector de lo que la use ---- */
+.flecha,
+.panel-flecha::before,
+.filtro-desplegable > summary::after,
+.filtro:has(> select)::after
+/* , …   ← sumá acá los que falten */ {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: var(--flecha-tam);
+  height: var(--flecha-tam);
+  background: var(--flecha-color);
+  -webkit-mask: var(--flecha-forma) center / contain no-repeat;
+  mask: var(--flecha-forma) center / contain no-repeat;
+  transform: rotate(var(--flecha-giro, 0deg));
+  transition: transform var(--t-contenido) var(--curva-suave);
+}
+
+/* flecha dentro de un botón deshabilitado */
+button:disabled > .flecha { opacity: 0.35; }

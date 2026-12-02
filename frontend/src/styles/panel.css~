@@ -1,0 +1,660 @@
+/* ---------- panel lateral ---------- */
+.panel {
+  position: relative;                            /* para anclar el divisor */
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  /* cerrado: abajo de la tabla, fuera de la vista (lo recorta .contenido) */
+  opacity: 0;
+  transform: translateY(100%);
+  /* al cerrar: misma duración que la columna */
+  transition: transform var(--t-panel, 0.45s) var(--curva-panel, ease-in-out),
+              opacity var(--t-panel, 0.45s) ease-in;
+}
+
+.con-panel .panel {
+  opacity: 1;
+  transform: none;                               /* en reposo no queda transform: el texto sale nítido */
+  border-left: 1px solid var(--borde);           /* el lomo */
+  /* al abrir: sube mientras la tabla se achica */
+  transition: transform var(--t-panel, 0.45s) var(--curva-panel, ease-in-out),
+              opacity var(--t-panel, 0.45s) ease-out;
+}
+
+/* cambio de repuesto: el cuerpo sube un poco al reemplazarse.
+   Solo transform: el opacity del cuerpo lo maneja el JSX (atenúa mientras carga). */
+.panel-cuerpo.cambio { animation: cambio-repuesto var(--t-entrada) var(--curva-panel, ease-out); }
+@keyframes cambio-repuesto {
+  from { transform: translateY(14px); }
+}
+
+/* sin movimiento si el sistema lo pide */
+@media (prefers-reduced-motion: reduce) {
+  .panel { transform: translateY(24px) !important; }
+  .con-panel .panel { transform: none !important; }
+}
+
+.panel-interior {
+  flex: 1;
+  min-height: 0;
+  width: var(--ancho-panel);                     /* ancho fijo: el contenido no se reacomoda al abrir */
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.panel-detalle {
+  flex: 1;
+  min-height: 0;                                 /* permite achicar y que scrollee el cuerpo */
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- divisor resizable ---------- */
+.divisor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  width: 6px;
+  cursor: var(--cur-ew-resize);
+  touch-action: none;                            /* para que también ande con el dedo */
+}
+.divisor:hover,
+.contenido.arrastrando .divisor { background: color-mix(in srgb, var(--acento) 35%, transparent); }
+
+/* ---------- pestañas del panel ---------- */
+.panel-tabs {
+  position: relative;
+  z-index: 3;                                    /* siempre por encima de cualquier overlay */
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: var(--alto-barra);
+  padding: 0 0 0 12px;                           /* sin padding derecho: la ✕ pegajosa queda al ras del borde */
+  box-sizing: border-box;
+  background: var(--sup);
+  box-shadow: 0 1px 0 var(--borde);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.panel-tab {
+  flex: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 12px;
+  font-size: var(--fs-chico);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--texto-suave);
+  white-space: nowrap;
+}
+.panel-tab:hover:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--texto-color-prin);
+}
+.panel-tab.activa,
+.panel-tab.activa:hover:not(:disabled) {
+  color: var(--acento);
+  border-bottom-color: var(--acento);
+}
+
+/* ✕ dibujada con CSS: se ve igual con cualquier fuente */
+.panel-tab.cerrar {
+  width: 44px;
+  margin-left: auto;
+  padding: 0;
+  position: sticky;                              /* queda fija a la derecha aunque las pestañas scrolleen */
+  right: 0;
+  background: var(--sup);
+  font-size: 0;                                  /* oculta el ✕ de texto */
+}
+.panel-tab.cerrar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 14px;
+  height: 14px;
+  background:
+    linear-gradient(45deg,  transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px)),
+    linear-gradient(-45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px));
+}
+.panel-tab.cerrar:hover:not(:disabled) { color: var(--error-texto); background: var(--sup); }
+
+/* flechas para desplazar las pestañas cuando no entran */
+.panel-tabs-marco { position: relative; flex: none; }
+.panel-flecha,
+.panel-flecha:hover:not(:disabled) {
+  background: var(--fade);
+  border-color: transparent;
+  box-shadow: none;
+}
+.panel-flecha {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  width: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  display: grid;
+  place-items: center;
+  color: var(--acento);
+}
+.panel-flecha.izq { left: 0; --fade: linear-gradient(90deg, var(--sup) 55%, transparent); }
+.panel-flecha.der { right: 44px; --fade: linear-gradient(270deg, var(--sup) 55%, transparent); }  /* 44px = ancho de la ✕ */
+
+/* ---------- cuerpo del panel ---------- */
+/* título, tarjetas y gráfico; el contenido se adapta, no debería scrollear */
+.panel-cuerpo {
+  flex: 1;                                       /* ocupa el alto que deja la barra de pestañas */
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  background: var(--panel-cuerpo-fondo);
+  overflow-y: auto;
+  container-type: inline-size;
+  container-name: panel;
+}
+.panel-cuerpo h3 { flex: none; margin: 0 0 4px; font-size: 1.1rem; color: var(--texto-color-prin); }
+.panel-cuerpo > p { flex: none; margin: 0 0 16px; font-size: 0.9rem; color: var(--texto-suave); }
+
+/* el estado de carga se estira para que el gráfico llene el alto */
+.panel-cuerpo .estado-carga,
+.panel-cuerpo .estado-contenido {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- kpis: contenedor ---------- */
+.kpis {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+/* fila de datos: tres tarjetas iguales */
+.kpis-datos { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
+
+/* la duración "X años | Y meses" es larga: escala con el ancho de su tarjeta, hasta el tamaño normal */
+.kpis-datos > :first-child { container-type: inline-size; }
+.kpis-datos > :first-child .kpi-valor.largo {
+  font-size: clamp(1rem, calc((100cqw - 1px) / 11.5), 1.75rem);
+  white-space: nowrap;
+}
+
+.kpis-horizontes { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
+.kpis-stock { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
+
+.kpis-reincidentes { grid-template-columns: repeat(2, 1fr); margin-bottom: 12px; }
+.kpis-avisos { grid-template-columns: 1fr; margin-bottom: 12px; }
+.kpis-avisos .previsiones-aviso { margin: 0; }
+
+/* período de consumo: cerrado por defecto, muestra el rango elegido */
+.filtro-desplegable {
+  flex: none;
+  margin-bottom: 8px;
+  background: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+}
+.filtro-desplegable > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--texto-medio);
+}
+.filtro-desplegable > summary::-webkit-details-marker { display: none; }
+.filtro-desplegable > summary::after {
+  margin-left: auto;
+  transition: transform var(--t-contenido) var(--curva-suave);
+}
+.filtro-titulo {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--kpi-titulo-texto);
+}
+.filtro-valor { font-weight: 600; color: var(--texto-fuerte); font-variant-numeric: tabular-nums; }
+.filtro-desplegable .kpis { margin: 0; padding: 0 10px 10px; }
+
+/* fila de filtros: dos mitades */
+.kpis-filtros { grid-template-columns: repeat(4, 1fr); }
+.kpis-filtros > * { grid-column: span 2; }
+
+/* ---------- kpi: tarjeta ---------- */
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  background: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  box-shadow: var(--sombra-suave);
+}
+.kpi-titulo {
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--kpi-titulo-texto);
+}
+.kpi-valor {
+  font-size: clamp(1.4rem, 4.4cqw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--texto-fuerte);
+  font-variant-numeric: tabular-nums;
+  min-height: 2.01rem;       /* 1,75rem × 1,15: la altura de la línea más grande */
+  display: flex;
+  align-items: center;
+}
+
+/* vista de índices: cada tarjeta es su propio contenedor; los nombres largos
+   escalan con el ancho de SU tarjeta, hasta el tamaño normal (1,75rem) */
+.kpis.indices .kpi { container-type: inline-size; }
+.kpis.indices .kpi-valor { font-size: 1.75rem; }
+.kpis.indices .kpi-valor.largo {
+  font-size: clamp(0.9rem, calc((100cqw - 1px) / 7.6), 1.75rem);
+  white-space: nowrap;
+}
+
+.kpi-detalle { font-size: 0.84rem; line-height: 1.35; color: var(--texto-suave); }
+.kpi-error { font-size: var(--fs-chico); line-height: 1.25; color: var(--rojo-texto); }
+
+.kpi-sep { color: var(--kpi-sep); font-weight: 400; margin: 0 6px; }
+.kpi-meses { font-size: inherit; font-weight: inherit; color: inherit; }
+
+/* filtros: más bajos y planos, no compiten con los datos */
+.kpis-filtros .kpi {
+  padding: 10px 14px;
+  gap: 4px;
+  background: var(--kpi-filtro-fondo);
+  box-shadow: none;
+}
+.kpis-filtros .kpi-titulo { font-size: 0.7rem; }
+
+/* variantes de color del valor */
+.kpi.mal  .kpi-valor { color: var(--mal-texto); }
+.kpi.ok   .kpi-valor { color: var(--ok-texto); }
+.kpi.aviso .kpi-valor { color: var(--kpi-aviso); }
+.kpi.disc .kpi-valor { color: var(--kpi-disc); }         /* año del último cambio: ámbar si el repuesto ya no se usa */
+
+/* previsión: un color por horizonte */
+.kpi.prev3  .kpi-valor, .kpi.prev3  { color: var(--kpi-prev3); }
+.kpi.prev6  .kpi-valor, .kpi.prev6  { color: var(--kpi-prev6); }
+.kpi.prev12 .kpi-valor, .kpi.prev12 { color: var(--kpi-prev12); }
+
+/* tarjetas de fecha dentro de .kpis */
+.kpi-fecha {
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+  background: var(--sup2);
+  color: var(--texto-campo);
+}
+
+/* ---------- gráfico ---------- */
+/* recuadrado; ocupa el alto que sobra (en panel angosto el mínimo baja a 200px) */
+.grafico-card {
+  flex: 1;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  background: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  box-shadow: var(--sombra-suave);
+}
+
+/* ---------- pantallas angostas ---------- */
+/* panel angosto (mide el panel, no la ventana) */
+@container panel (max-width: 520px) {
+  .kpis-datos { grid-template-columns: 1fr 1fr; }
+  .kpis-datos > :first-child { grid-column: 1 / -1; }
+}
+
+/* la vista ocupa el alto disponible: los KPIs fijos y el gráfico se reparte el resto */
+.indices-vista {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.indices-grafico {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+}
+.indices-grafico > :first-child { flex: 1 1 0; min-height: 0; }  /* el gráfico toma lo que sobra */
+.indices-leyenda {
+  flex: none;
+  align-self: center;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  padding: 6px 12px;
+  background: var(--leyenda-fondo);
+  border: 1px solid var(--leyenda-borde);
+  border-radius: var(--radio-opcion);
+  box-shadow: var(--sombra-leyenda);
+  box-sizing: border-box;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--leyenda-texto);
+}
+.indices-leyenda i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  margin-right: 8px;
+  vertical-align: -2px;
+}
+
+.sin-uso {
+  color: var(--sin-uso-texto);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+
+/* aviso de muestra chica en Índices */
+.indices-aviso {
+  flex: none;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: var(--indices-aviso-texto);
+  background: var(--indices-aviso-fondo);
+  border: 1px solid var(--indices-aviso-borde);
+  border-radius: var(--radio-medio);
+}
+
+
+
+/* previsiones: selector de vista arriba; el gráfico llena el resto de la tarjeta */
+.previsiones-modo { flex: none; margin: 0 0 8px 4px; }
+.previsiones-cuerpo { position: relative; flex: 1; min-height: 0; }
+.previsiones-cuerpo > * { position: absolute; inset: 0; }
+.previsiones-aviso {
+  margin: 0 16px 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--indices-aviso-borde);
+  border-radius: var(--radio-chico);
+  background-color: var(--indices-aviso-fondo);
+  color: var(--indices-aviso-texto);
+  font-size: var(--fs-campo);
+}
+
+/* coches reincidentes: ranking con barras */
+.reincidentes-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 18px;
+}
+.reincidentes-titulo {
+  margin: 0 0 4px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--kpi-titulo-texto);
+}
+.reincidentes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.reincidente {
+  flex: 1 1 0;
+  min-height: 30px;
+  max-height: 64px;
+  display: grid;
+  grid-template-columns: 24px 84px 1fr 150px;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border-bottom: 1px solid var(--linea-fila);
+}
+.reincidente:last-child { border-bottom: none; }
+
+.reincidente-pos {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio-pildora);
+  background: var(--sup2);
+  font-size: var(--fs-chico);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-suave);
+}
+.reincidente:first-child .reincidente-pos {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: var(--texto-sobre-acento);
+}
+.reincidente-nombre { font-weight: 700; letter-spacing: 0.02em; color: var(--texto-fuerte); }
+.reincidente-barra {
+  height: 10px;
+  border-radius: var(--radio-pildora);
+  background: var(--riel-barra);
+  overflow: hidden;
+}
+.reincidente-barra > i {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--acento) 45%, transparent), var(--acento));
+  transform-origin: left;
+  animation: reincidente-crece var(--t-contenido) var(--curva-suave) both;
+  animation-delay: calc(var(--i) * var(--retardo-escalon));
+}
+@keyframes reincidente-crece { from { transform: scaleX(0); } }
+.reincidente-valor {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-medio);
+}
+.reincidente-valor b { font-size: 1rem; color: var(--texto-enfasis); }
+.reincidente-valor small { font-size: var(--fs-chico); color: var(--texto-suave); }
+.reincidentes-nota { margin: 6px 0 0; font-size: var(--fs-chico); color: var(--texto-tenue); }
+
+/* panel angosto: la barra pasa a una fila propia */
+@container panel (max-width: 520px) {
+  .reincidente { grid-template-columns: 24px 1fr auto; row-gap: 6px; }
+  .reincidente-valor { grid-column: 3; grid-row: 1; }
+  .reincidente-barra { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reincidente-barra > i { animation: none; }
+}
+
+/* ventana baja: se compacta */
+@media (max-height: 760px) {
+  .reincidente-valor small { display: none; }
+  .reincidente { min-height: 28px; }
+}
+@media (max-height: 620px) {
+  .reincidentes-nota { display: none; }
+}
+
+
+/* estacionalidad: grilla años × meses (se adapta al alto, nunca scrollea) */
+.estacional {
+  container-type: size;                         /* permite @container por alto */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 900px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 4px 4px 8px;
+  overflow: hidden;
+}
+.estacional-resumen {
+  flex: none;
+  margin: 0 0 12px;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--borde-control);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--texto-medio);
+}
+.estacional-resumen b { color: var(--texto-fuerte); }
+.estacional-resumen.marcada { border-left-color: var(--acento); }
+.estacional-resumen.leve { border-left-color: color-mix(in srgb, var(--acento) 45%, transparent); }
+
+/* las filas se reparten el alto que haya (con tope): nunca desborda */
+.estacional-grilla {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: calc(var(--filas) * 46px + 28px);
+  display: grid;
+  grid-template-columns: 48px repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto repeat(var(--filas), minmax(16px, 1fr));
+  gap: 3px;
+}
+.estacional-mes,
+.estacional-anio {
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-chico);
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+.estacional-mes { padding-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+.estacional-anio { font-size: 0.82rem; color: var(--texto-medio); }
+.estacional-celda {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  border-radius: var(--radio-chico);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--est-texto);
+}
+.estacional-celda.vacia { background: transparent; }
+.estacional-celda.tipico { font-weight: 700; }
+.estacional-grilla > .tipico { margin-top: 6px; }  /* separa la fila "Típico" */
+
+/* escala YlOrRd: la usan las celdas y la leyenda */
+.estacional [data-n="0"] { background: var(--est-0); }
+.estacional [data-n="1"] { background: var(--est-1); }
+.estacional [data-n="2"] { background: var(--est-2); }
+.estacional [data-n="3"] { background: var(--est-3); }
+.estacional [data-n="4"] { background: var(--est-4); }
+.estacional [data-n="5"] { background: var(--est-5); }
+.estacional [data-n="6"] { background: var(--est-6); }
+.estacional [data-n="7"] { background: var(--est-7); }
+.estacional [data-n="8"] { background: var(--est-8); }
+.estacional .estacional-celda[data-n="5"],
+.estacional .estacional-celda[data-n="6"],
+.estacional .estacional-celda[data-n="7"],
+.estacional .estacional-celda[data-n="8"] { color: var(--est-texto-claro); font-weight: 600; }
+
+.estacional-leyenda {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: var(--fs-chico);
+  color: var(--texto-suave);
+}
+.estacional-escala { display: flex; overflow: hidden; border-radius: var(--radio-pildora); }
+.estacional-escala > i { width: 22px; height: 10px; }
+.estacional-nota { flex: none; margin: 8px 0 0; text-align: center; font-size: var(--fs-chico); color: var(--texto-tenue); }
+
+/* poco alto: se va primero lo secundario */
+@container (max-height: 400px) {
+  .estacional-nota { display: none; }
+}
+@container (max-height: 330px) {
+  .estacional-leyenda { display: none; }
+  .estacional-celda { font-size: 0.64rem; }
+}
+/* panel angosto: la leyenda se compacta */
+@container panel (max-width: 640px) {
+  .indices-leyenda { gap: 4px 12px; padding: 5px 10px; font-size: 0.78rem; }
+  .indices-leyenda i { width: 12px; height: 12px; margin-right: 6px; }
+}
+
+/* panel angosto (celular): tarjetas compactas, siempre en fila, sin apilar */
+@container panel (max-width: 640px) {
+  .kpis { gap: 8px; margin-bottom: 8px; }
+  .kpi { padding: 10px 12px; gap: 3px; }
+  .kpi-titulo { font-size: 0.64rem; letter-spacing: 0.04em; }
+  .kpi-detalle { display: none; }
+  .kpi-valor { min-height: 0; }
+  .kpis-filtros .kpi { padding: 8px 10px; }
+
+  /* el valor escala con el ancho de su propia tarjeta (que no se corte "27/03/2027") */
+  .kpis-horizontes .kpi,
+  .kpis-stock .kpi { container-type: inline-size; }
+  .kpis-horizontes .kpi-valor,
+  .kpis-stock .kpi-valor {
+    font-size: clamp(0.95rem, calc((100cqw - 1px) / 8.5), 1.5rem);
+    white-space: nowrap;
+  }
+
+  /* Índices: 2 × 2 en vez de 3 + 1 huérfana */
+  .kpis.indices { grid-template-columns: repeat(2, 1fr); }
+
+  .grafico-card { min-height: 200px; padding: 8px; }
+}
