@@ -6,7 +6,6 @@ from pydantic import BaseModel, ConfigDict
 
 class ExistenciaStockOut(BaseModel):
     IDRepuesto: int
-    IDExistencia: int | None = None
     Codigo: str
     Descripcion: str
     Condicion: str | None = None
@@ -21,6 +20,10 @@ class ExistenciaStockOut(BaseModel):
     SinUso: bool = False
 
     model_config = ConfigDict(from_attributes=True)
+
+    @classmethod
+    def columnas_export(cls) -> list[str]:
+        return [c for c in cls.model_fields if c != "IDRepuesto"]
 
 
 class ExistenciaStockOffsetOut(BaseModel):

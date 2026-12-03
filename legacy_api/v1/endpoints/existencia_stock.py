@@ -20,11 +20,6 @@ from shared.repositories.existencia_stock_repository import (
 
 router = APIRouter(prefix="/existencia-stock", tags=["existencias"])
 repo = ExistenciaStockRepository()
-COLUMNAS_EXPORT = [
-    c
-    for c in ExistenciaStockOut.model_fields
-    if c not in ("IDExistencia", "IDRepuesto")
-]
 
 
 def minmax(
@@ -124,7 +119,7 @@ def exportar_ficha(
     )
     return exportacion(
         stmt,
-        COLUMNAS_EXPORT,
+        ExistenciaStockOut.columnas_export(),
         formato,
         limpiar_nombre(nombre) or "existencia_stock",
         validar=validar,

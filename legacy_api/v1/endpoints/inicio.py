@@ -1,11 +1,10 @@
-from shared.core.enums import CabecerasEnum
 from datetime import date
 from time import monotonic
 from typing import Annotated
 
 from dateutil.relativedelta import relativedelta
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 
 from legacy_api.auth import REQ_ALL
 from legacy_api.deps import DB
@@ -16,6 +15,7 @@ from legacy_api.schemas.inicio_schema import (
 )
 from legacy_api.v1.endpoints.usuario_preferencia import requiere_panel
 from shared.core.constants import REPUESTOS_IMPORTACION, desde_1, hoy_mes
+from shared.core.enums import CabecerasEnum
 from shared.core.paneles import paneles_permitidos
 from shared.db.models.estadisticas.prevision_model import PrevisionModel
 from shared.db.models.existencia_stock_model import ExistenciaStockModel
@@ -128,8 +128,12 @@ def get_crit_sin_exist(db: DB):
             repuestos.Descripcion,
             existencias.Stock,
         )
-        .where(func.coalesce(existencias.Stock, 0) == 0, repuestos.Critico)
         .join(repuestos, repuestos.IDRepuesto == existencias.IDRepuesto)
+        .where(
+            existencias.Cabecera == CabecerasEnum.MEGABUS,
+            func.coalesce(existencias.Stock, 0) == 0,
+            repuestos.Critico,
+        )
         .order_by(repuestos.Descripcion.desc())
     )
 
@@ -164,7 +168,13 @@ def get_importaciones(db: DB, meses: int = 3):
             falta.label("Faltante"),
         )
         .join(prevista, prevista.c.IDRepuesto == repuestos.IDRepuesto)
-        .outerjoin(existencias, existencias.IDRepuesto == repuestos.IDRepuesto)
+        .outerjoin(
+            existencias,
+            and_(
+                existencias.IDRepuesto == repuestos.IDRepuesto,
+                existencias.Cabecera == CabecerasEnum.MEGABUS,
+            ),
+        )
         .where(
             falta > 0,
             codigo_col.in_(REPUESTOS_IMPORTACION),

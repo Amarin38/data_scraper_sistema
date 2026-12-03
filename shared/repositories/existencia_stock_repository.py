@@ -1,7 +1,18 @@
 from datetime import date
 
 from dateutil.relativedelta import relativedelta
-from sqlalchemy import Numeric, case, cast, func, insert, literal, select, text
+from sqlalchemy import (
+    Numeric,
+    and_,
+    case,
+    cast,
+    delete,
+    func,
+    insert,
+    literal,
+    select,
+    update,
+)
 
 from shared.core.constants import TODAY
 from shared.core.enums import CabecerasEnum
@@ -26,6 +37,15 @@ def rango_meses(desde: date | None, hasta: date | None, defecto: int = 12):
     ini = desde.replace(day=1) if desde else fin - relativedelta(months=defecto)
     n = (fin.year - ini.year) * 12 + fin.month - ini.month
     return ini, fin, n
+
+
+def ventana_precalculada(mm: dict) -> bool:
+    """True si el pedido usa el depósito y la ventana que la carga ya dejó calculados."""
+    ini, fin, _ = rango_meses(None, None)
+    return mm["deposito"] == DEPOSITO_EXISTENCIA and (mm["ini"], mm["fin"]) == (
+        ini,
+        fin,
+    )
 
 
 # columnas por las que se puede ordenar (lista cerrada: nunca se arma SQL con texto del usuario)
@@ -63,30 +83,40 @@ class ExistenciaStockRepository(BaseRepository[ExistenciaStockModel]):
             "FechaExistencia": self.model.FechaExistencia,
             "Stock": stock,
         }
+
         if mm is None:
             nulo = cast(literal(None), Numeric)
             exprs.update({"Minimo": nulo, "Maximo": nulo, "Reponer": nulo})
             demanda = None
         else:
-            c = consumo_dep.c
-            demanda = (
-                select(
-                    c.IDRepuesto,
-                    (func.sum(c.consumo) / float(mm["n"])).label("Demanda"),
-                    func.count().label("Meses"),
+            if ventana_precalculada(mm):
+                # sin join ni agregado: columnas llenadas por insert_existencia
+                total = self.model.Consumo12Meses
+                meses = self.model.MesesConDatos
+                demanda = None
+            else:
+                # rango o depósito distintos del de por defecto: se agrega al vuelo
+                c = consumo_dep.c
+                demanda = (
+                    select(
+                        c.IDRepuesto,
+                        func.sum(c.consumo).label("Total"),
+                        func.count().label("Meses"),
+                    )
+                    .where(
+                        c.Deposito == mm["deposito"],
+                        c.mes >= mm["ini"],
+                        c.mes < mm["fin"],
+                    )
+                    .group_by(c.IDRepuesto)
+                    .subquery("demanda")
                 )
-                .where(
-                    c.Deposito == mm["deposito"],
-                    c.mes >= mm["ini"],
-                    c.mes < mm["fin"],
-                )
-                .group_by(c.IDRepuesto)
-                .subquery("demanda")
-            )
-            d = demanda.c
-            aplica = d.Meses >= mm["min_datos"]
-            minimo = case((aplica, func.ceil(d.Demanda * mm["meses_min"])))
-            maximo = case((aplica, func.ceil(d.Demanda * mm["meses_max"])))
+                total, meses = demanda.c.Total, demanda.c.Meses
+
+            # total * meses / n (y no total / n * meses): evita errores de redondeo en ceil
+            aplica = meses >= mm["min_datos"]
+            minimo = case((aplica, func.ceil(total * mm["meses_min"] / mm["n"])))
+            maximo = case((aplica, func.ceil(total * mm["meses_max"] / mm["n"])))
             exprs.update(
                 {
                     "Minimo": minimo,
@@ -101,7 +131,6 @@ class ExistenciaStockRepository(BaseRepository[ExistenciaStockModel]):
         stmt = (
             select(
                 RepuestoModel.IDRepuesto,
-                self.model.IDExistencia,
                 exprs["Codigo"].label("Codigo"),
                 RepuestoModel.Descripcion,
                 RepuestoModel.Condicion,
@@ -116,7 +145,13 @@ class ExistenciaStockRepository(BaseRepository[ExistenciaStockModel]):
                 sin_uso.label("SinUso"),
             )
             .select_from(RepuestoModel)
-            .outerjoin(self.model, self.model.IDRepuesto == RepuestoModel.IDRepuesto)
+            .outerjoin(
+                self.model,
+                and_(
+                    self.model.IDRepuesto == RepuestoModel.IDRepuesto,
+                    self.model.Cabecera == CabecerasEnum.MEGABUS,
+                ),
+            )
         )
         if demanda is not None:
             stmt = stmt.outerjoin(
@@ -124,6 +159,8 @@ class ExistenciaStockRepository(BaseRepository[ExistenciaStockModel]):
             )
 
         stmt._orden_exprs = exprs  # expresiones por nombre, para ordenar
+        # True si mínimo/máximo salen solo de columnas de existencia_stock (sin agregado al vuelo)
+        stmt._precalculado = mm is None or ventana_precalculada(mm)
         return stmt
 
     def _filtrar(
@@ -168,9 +205,32 @@ class ExistenciaStockRepository(BaseRepository[ExistenciaStockModel]):
             or critico
             or not incluir_sin_uso
         )
-        total_stmt = (
-            select(func.count()).select_from(RepuestoModel) if sin_filtros else None
-        )
+        total_stmt = None
+        if sin_filtros:
+            total_stmt = select(func.count()).select_from(RepuestoModel)
+        elif (
+            getattr(stmt, "_precalculado", False)
+            and not (conjunto or descripcion or codigo or critico)
+            and (not incluir_sin_uso or con_max_min)
+        ):
+            # Sin filtros sobre repuesto, y los que quedan (UltimoConsumo, mínimo/máximo)
+            # descartan los repuestos sin fila de Megabus. (IDRepuesto, Cabecera) es único
+            # y IDRepuesto FK: cada fila de Megabus tiene exactamente un repuesto, así que
+            # la cuenta sale de existencia_stock sola, sin el join.
+            total_stmt = (
+                select(func.count())
+                .select_from(self.model)
+                .where(self.model.Cabecera == CabecerasEnum.MEGABUS)
+            )
+            if not incluir_sin_uso:
+                total_stmt = total_stmt.where(
+                    self.model.UltimoConsumo >= limite_sin_uso()
+                )
+            if con_max_min:
+                total_stmt = total_stmt.where(
+                    stmt.selected_columns.Minimo.is_not(None),
+                    stmt.selected_columns.Reponer != 0,
+                )
 
         return stmt, total_stmt
 
@@ -252,14 +312,17 @@ class ExistenciaStockRepository(BaseRepository[ExistenciaStockModel]):
         """(Stock, FechaExistencia) del repuesto, o (None, None) si no hay fila."""
         fila = db.execute(
             select(self.model.Stock, self.model.FechaExistencia)
-            .where(self.model.IDRepuesto == id_repuesto)
+            .where(
+                self.model.IDRepuesto == id_repuesto,
+                self.model.Cabecera == CabecerasEnum.MEGABUS,
+            )
             .order_by(self.model.FechaExistencia.desc())
             .limit(1)
         ).first()
         return (fila[0], fila[1]) if fila else (None, None)
 
     def insert_existencia(self, db, cabecera: CabecerasEnum) -> int:
-        """Reemplaza existencia_stock con la suma de ficha_stock por repuesto."""
+        """Reemplaza las filas de `cabecera` en existencia_stock con la suma de ficha_stock."""
         f = FichaStockModel
         c = consumo_dep.c
 
@@ -275,7 +338,7 @@ class ExistenciaStockRepository(BaseRepository[ExistenciaStockModel]):
                 f.IDRepuesto,
                 func.sum(f.Cantidad),
                 literal(TODAY),
-                literal(cabecera.name),
+                literal(cabecera.value).cast(self.model.Cabecera.type),
                 func.max(ultimo.c.Ultimo),
             )
             .select_from(f)
@@ -288,7 +351,7 @@ class ExistenciaStockRepository(BaseRepository[ExistenciaStockModel]):
             ultimo.c.IDRepuesto,
             literal(0),
             literal(TODAY),
-            literal(cabecera.name),
+            literal(cabecera.value).cast(self.model.Cabecera.type),
             ultimo.c.Ultimo,
         ).where(
             ultimo.c.Ultimo >= limite_sin_uso(),
@@ -298,19 +361,46 @@ class ExistenciaStockRepository(BaseRepository[ExistenciaStockModel]):
         )
         union = suma.union_all(sin_ficha).subquery("existencias")
 
-        db.execute(text('TRUNCATE TABLE "existencia_stock" RESTART IDENTITY'))
+        # solo las filas de este depósito (TRUNCATE borraría todos y bloquea las lecturas)
+        db.execute(delete(self.model).where(self.model.Cabecera == cabecera))
         db.execute(
             insert(self.model).from_select(
                 ["IDRepuesto", "Stock", "FechaExistencia", "Cabecera", "UltimoConsumo"],
                 select(union),
             )
         )
-        n = db.scalar(select(func.count()).select_from(self.model))
+
+        # Demanda de la ventana por defecto (la misma que usa el listado sin parámetros)
+        ini, fin, _ = rango_meses(None, None)
+        demanda = (
+            select(
+                c.IDRepuesto,
+                func.sum(c.consumo).label("Total"),
+                func.count().label("Meses"),
+            )
+            .where(c.Deposito == cabecera.value, c.mes >= ini, c.mes < fin)
+            .group_by(c.IDRepuesto)
+            .cte("demanda")
+        )
+        db.execute(
+            update(self.model)
+            .where(
+                self.model.IDRepuesto == demanda.c.IDRepuesto,
+                self.model.Cabecera == cabecera,
+            )
+            .values(Consumo12Meses=demanda.c.Total, MesesConDatos=demanda.c.Meses)
+        )
+
+        n = db.scalar(
+            select(func.count())
+            .select_from(self.model)
+            .where(self.model.Cabecera == cabecera)
+        )
         if n == 0:
-            db.rollback()  # deshace el TRUNCATE
+            db.rollback()  # deshace el DELETE
             raise RuntimeError(
                 f"ficha_stock no tiene filas para '{cabecera.value}': "
-                "existencia_stock no se modificó"
+                f"existencia_stock de '{cabecera.value}' no se modificó"
             )
         db.commit()
         return n

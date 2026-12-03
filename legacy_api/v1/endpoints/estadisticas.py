@@ -97,7 +97,6 @@ def mostrar_estacionalidad(
     if consumo_desde and consumo_hasta and consumo_desde > consumo_hasta:
         raise HTTPException(422, "«desde» es posterior a «hasta»")
     desde = consumo_desde or DESDE_HISTORIAL
-    # si «desde» cae a mitad de mes, se arranca el mes siguiente (no mostrar un mes parcial)
     if desde.day > 1:
         desde = (desde.replace(day=1) + timedelta(days=32)).replace(day=1)
     filas = db.execute(repo_ficha.get_serie_mensual(desde, id_repuesto)).all()

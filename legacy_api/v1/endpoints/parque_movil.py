@@ -22,9 +22,6 @@ from shared.repositories.parque_movil_repository import (
 
 router = APIRouter(prefix="/parque-movil", tags=["parque-movil"])
 repo_historial = ParqueMovilHistorialRepository()
-COLUMNAS_EXPORT = [
-    c for c in ParqueMovilHistorialOut.model_fields if c != "IDParqueMovilHistorial"
-]
 
 
 @router.get(
@@ -98,7 +95,7 @@ def exportar_parque(
 
     return exportacion(
         stmt,
-        COLUMNAS_EXPORT,
+        ParqueMovilHistorialOut.columnas_export(),
         formato,
         limpiar_nombre(nombre) or "parque_movil",
         validar=validar,

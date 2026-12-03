@@ -31,6 +31,10 @@ class ParqueMovilHistorialOut(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    @classmethod
+    def columnas_export(cls):
+        return [c for c in cls.model_fields if c != "IDParqueMovilHistorial"]
+
 
 class ParqueMovilHistorialPaginadoOut(BaseModel):
     items: list[ParqueMovilHistorialOut]
