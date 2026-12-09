@@ -10,6 +10,7 @@ from legacy_api.v1.endpoints import (
     inicio,
     parque_movil,
     repuesto,
+    repuesto_imagen,
     salud,
     usuario_preferencia,
 )
@@ -23,6 +24,7 @@ api_router.include_router(ficha_stock.router, dependencies=protegido)
 api_router.include_router(existencia_stock.router, dependencies=protegido)
 api_router.include_router(parque_movil.router, dependencies=protegido)
 api_router.include_router(repuesto.router, dependencies=protegido)
+api_router.include_router(repuesto_imagen.router, dependencies=protegido)
 api_router.include_router(estadisticas.router, dependencies=protegido)
 api_router.include_router(generales.router, dependencies=protegido)
 api_router.include_router(auth.router)

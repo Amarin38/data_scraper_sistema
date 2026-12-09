@@ -3,12 +3,17 @@ from rutas import BASE, RUTAS, con_ids
 
 TIEMPO_MAX = 2.0  # segundos por request
 
+# `{orden}` depende de cada repuesto (no todos tienen esa imagen): se prueba en test_repuesto_imagen.py
+RUTAS_GENERICAS = [(r, q) for r, q in RUTAS if "{orden}" not in r]
+
 
 def test_openapi_disponible():
     assert RUTAS, f"No se pudo leer {BASE}/openapi.json: ¿la API está levantada?"
 
 
-@pytest.mark.parametrize("ruta,query", RUTAS, ids=[r for r, _ in RUTAS])
+@pytest.mark.parametrize(
+    "ruta,query", RUTAS_GENERICAS, ids=[r for r, _ in RUTAS_GENERICAS]
+)
 def test_get_responde_200_y_rapido(api, repuesto, ruta, query):
     r = api.get(BASE + con_ids(ruta, repuesto["IDRepuesto"]), params=query)
     assert r.status_code == 200, r.text[:300]

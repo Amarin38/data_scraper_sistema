@@ -22,6 +22,7 @@ export const ficha_stock_exportar_ep = `${ficha_stock_ep}/exportar`;
 export const repuestos_ep = "/repuestos";
 export const conjuntos_ep = `${repuestos_ep}/conjuntos`;
 export const repuestos_exportar_ep = `${repuestos_ep}/exportar`;
+export const repuesto_imagenes_ep = (id) => `${repuestos_ep}/${id}/imagenes`;
 
 export const parque_movil_ep = "/parque-movil";
 export const parque_movil_exportar_ep = `${parque_movil_ep}/exportar`;

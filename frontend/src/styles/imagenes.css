@@ -1,0 +1,171 @@
+/* ---------- botón de imágenes en la tabla ---------- */
+.btn-imagen {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+  background: transparent;
+  color: var(--texto-suave);
+}
+.btn-imagen:hover {
+  border-color: var(--acento);
+  background: var(--acento-suave);
+  color: var(--acento-claro);
+}
+.btn-imagen svg { width: 18px; height: 18px; }
+
+/* ---------- visor: diálogo de alto fijo, la imagen se ajusta sin scroll ---------- */
+.modal.modal-imagenes {
+  width: min(560px, calc(100vw - 32px));
+  height: min(92dvh, 820px);
+}
+.modal-imagenes .modal-caja {
+  box-sizing: border-box;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.visor-cab h3 { overflow-wrap: anywhere; }
+.visor-cab .modal-sub { margin: 2px 0 0; }
+
+.visor {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radio-medio);
+  background: var(--sup2);
+}
+.visor img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity var(--t-media) var(--curva);
+}
+.visor img.listo { opacity: 1; }
+
+.visor-msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.visor-nav {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sup) 85%, transparent);
+  color: var(--texto-color-prin);
+}
+.visor-nav.ant { left: 8px; }
+.visor-nav.sig { right: 8px; }
+.visor-nav svg { width: 20px; height: 20px; }
+
+.visor-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.visor-pie .modal-acciones { margin: 0; }
+.visor-contador {
+  font-size: var(--fs-chico);
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-suave);
+}
+
+/* táctil: objetivos de 44 px */
+@media (max-width: 768px) {
+  .btn-imagen,
+  .visor-nav { width: 44px; height: 44px; }
+}
+
+/* ---------- código en pastilla = botón que abre el visor de imágenes ---------- */
+.codigo-imagen,
+.codigo-imagen:hover,
+.codigo-imagen:active,
+.codigo-imagen:focus-visible {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  background: none;
+  box-shadow: none;
+  transform: none;
+  outline: none;
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+/* tablas: pastilla gris (en Inicio el color lo da --tono de la tarjeta) */
+.codigo-pastilla {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radio-pildora);
+  background: color-mix(in srgb, var(--tono, var(--texto-tenue)) var(--pastilla-fondo-pct), var(--sup));
+  color: color-mix(in srgb, var(--tono, var(--texto-tenue)) var(--pastilla-texto-pct), var(--pastilla-texto-base));
+  font-weight: 700;
+}
+
+/* falso 3D: brillo arriba y borde inferior; en reposo ya se ve "levantada" */
+.codigo-imagen b {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--sup) 65%, transparent),
+    0 2px 0 color-mix(in srgb, var(--tono, var(--texto-tenue)) 55%, var(--sup));
+  transition:
+    translate 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+/* al pasar el mouse o enfocar: se ilumina y sube */
+.codigo-imagen:hover b,
+.codigo-imagen:focus-visible b {
+  translate: 0 -1px;
+  background: color-mix(
+    in srgb,
+    var(--tono, var(--texto-tenue)) calc(var(--pastilla-fondo-pct) + 14%),
+    var(--sup)
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--sup) 65%, transparent),
+    0 3px 0 color-mix(in srgb, var(--tono, var(--texto-tenue)) 55%, var(--sup)),
+    0 5px 7px color-mix(in srgb, var(--tono, var(--texto-tenue)) 30%, transparent);
+}
+/* al apretar: se hunde */
+.codigo-imagen:active b {
+  translate: 0 1px;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--sup) 65%, transparent),
+    0 1px 0 color-mix(in srgb, var(--tono, var(--texto-tenue)) 55%, var(--sup));
+}
+@media (prefers-reduced-motion: reduce) {
+  .codigo-imagen b { transition: none; }
+}
+
+/* Inicio: el espacio hacia la descripción queda fuera de la pastilla */
+.lb-nombre .codigo-imagen { margin: 0 8px 0 0; }
+.lb-nombre .codigo-imagen b { margin-right: 0; }
+/* aire para que el levante y la sombra no los recorte el overflow del nombre */
+.lb-nombre:has(.codigo-imagen) {
+  padding: 5px 8px;
+  margin: -5px -8px;
+}

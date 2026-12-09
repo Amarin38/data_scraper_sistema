@@ -204,7 +204,14 @@
 }
 
 .kpis-horizontes { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
+.kpis-horizontes.compacto .kpi { padding: var(--kpi-compacto-pad); gap: 2px; }
+.kpis-horizontes.compacto .kpi-valor { font-size: var(--kpi-compacto-valor); line-height: 1.1; }
+.kpis-horizontes.compacto .kpi-detalle { font-size: var(--kpi-compacto-detalle); line-height: 1.25; }
+
 .kpis-stock { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
+.kpis-stock.compacto .kpi { padding: var(--kpi-compacto-pad); gap: 2px; }
+.kpis-stock.compacto .kpi-valor { font-size: var(--kpi-compacto-valor); line-height: 1.1; }
+.kpis-stock.compacto .kpi-detalle { font-size: var(--kpi-compacto-detalle); line-height: 1.25; }
 
 .kpis-reincidentes { grid-template-columns: repeat(2, 1fr); margin-bottom: 12px; }
 .kpis-avisos { grid-template-columns: 1fr; margin-bottom: 12px; }

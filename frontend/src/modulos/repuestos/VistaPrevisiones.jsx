@@ -464,9 +464,12 @@ export default function VistaPrevisiones({
   }, [datos]);
   return (
     <>
-      <Kpis items={kpis} className="kpis-horizontes" />
+      <Kpis
+        items={kpis}
+        className={`kpis-horizontes${avisos.length ? " compacto" : ""}`}
+      />
 
-      <div className="kpis kpis-stock">
+      <div className={`kpis kpis-stock${avisos.length ? " compacto" : ""}`}>
         <div className={`kpi${stockKpi.tono ? ` ${stockKpi.tono}` : ""}`}>
           <span className="kpi-titulo">Stock actual</span>
           <span className="kpi-valor">{stockKpi.valor}</span>

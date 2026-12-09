@@ -8,6 +8,7 @@ import {
 import { useState } from "react";
 import Tabla from "../components/grafico/Tabla.jsx";
 import Filtros from "../components/grafico/Filtros.jsx";
+import { CodigoImagen } from "../components/grafico/BotonImagenes.jsx";
 import { fmt_precio, fmt_cant, fmt_fecha, fecha_hoy } from "../constants.js";
 
 const getFicha = (filtros) => get(ficha_stock_ep, filtros);
@@ -73,6 +74,13 @@ export default function FichaStockPage() {
       claveOrden: "Codigo",
       tipo: "texto",
       alinear: "centro",
+      render: (f) => (
+        <CodigoImagen
+          idRepuesto={f.IDRepuesto}
+          codigo={f.Codigo}
+          descripcion={f.Descripcion}
+        />
+      ),
     },
     {
       titulo: "Repuesto",

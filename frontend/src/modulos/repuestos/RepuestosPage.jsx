@@ -1,4 +1,5 @@
 import TablaGrafico from "../../components/grafico/TablaGrafico.jsx";
+import { CodigoImagen } from "../../components/grafico/BotonImagenes.jsx";
 import { vistas } from "./vistasRepuesto.js";
 import { get, getCacheado } from "../../api/client.js";
 import {
@@ -24,9 +25,7 @@ const getRepuestos = ({ meses_demanda, ...filtros }) =>
   });
 const getConjuntos = () => getCacheado(conjuntos_ep);
 
-
 const exportar = { ruta: existencia_stock_exportar_ep, nombre: "repuestos" };
-
 
 const filtros_repuestos = [
   {
@@ -102,6 +101,13 @@ const columnas_repuestos = [
     claveOrden: "Codigo",
     tipo: "texto",
     alinear: "centro",
+    render: (f) => (
+      <CodigoImagen
+        idRepuesto={f.IDRepuesto}
+        codigo={f.Codigo}
+        descripcion={f.Descripcion}
+      />
+    ),
   },
   {
     titulo: "Repuesto",

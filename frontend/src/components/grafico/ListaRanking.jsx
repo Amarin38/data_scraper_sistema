@@ -1,5 +1,5 @@
 import { filaClickeable } from "./filaClickeable.js";
-
+import BotonImagenes from "./BotonImagenes.jsx";
 // columnas: [{ campo, titulo, formatoLista?, destacada? }]
 // con más de una columna se muestra un encabezado con los títulos
 export default function ListaRanking({
@@ -52,7 +52,18 @@ export default function ListaRanking({
         >
           {posicion && <span className="rk-pos">{i + 1}</span>}
           <span className="lb-nombre">
-            <b>{f[codigo]}</b> {descripcion ? f[descripcion] : ""}
+            {f.IDRepuesto != null ? (
+              <BotonImagenes
+                idRepuesto={f.IDRepuesto}
+                codigo={f[codigo]}
+                descripcion={descripcion ? f[descripcion] : undefined}
+              >
+                <b>{f[codigo]}</b>
+              </BotonImagenes>
+            ) : (
+              <b>{f[codigo]}</b>
+            )}{" "}
+            {descripcion ? f[descripcion] : ""}
           </span>
           {columnas.map((c) => (
             <span key={c.campo} className={claseValor(c)}>

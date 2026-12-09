@@ -217,6 +217,9 @@
     --kpi-prev3: rgba(245, 158, 11, 0.80);                  /* previsión: un color por horizonte */
     --kpi-prev6: rgba(245, 158, 11, 0.80);
     --kpi-prev12: rgba(245, 158, 11, 0.80);
+    --kpi-compacto-pad: 6px 12px;
+    --kpi-compacto-valor: 1.45rem;
+    --kpi-compacto-detalle: 0.74rem;
     --leyenda-fondo: var(--sup);
     --leyenda-borde: var(--borde);
     --leyenda-texto: var(--texto-calendario);
