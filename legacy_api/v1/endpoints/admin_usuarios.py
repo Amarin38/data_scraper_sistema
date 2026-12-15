@@ -1,0 +1,78 @@
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, HTTPException
+from pwdlib import PasswordHash
+from sqlalchemy import select
+
+from legacy_api.auth import REQ_OWNER
+from legacy_api.deps import DB
+from legacy_api.schemas.admin import UsuarioAdminOut, UsuarioEditarIn, UsuarioNuevoIn
+from shared.core.enums import TipoUsuarioLoginEnum
+from shared.db.models.usuario_model import UsuarioModel
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+_hasher = PasswordHash.recommended()  # argon2
+
+
+def _salida(u: UsuarioModel) -> UsuarioAdminOut:
+    return UsuarioAdminOut(
+        id=u.IDUsuario,
+        usuario=u.User,
+        tipo=u.TipoUser.value,
+        activo=u.Activo,
+        ultimo_login=u.UltimoLogin,
+    )
+
+
+@router.get("/usuarios", response_model=list[UsuarioAdminOut])
+def listar_usuarios(db: DB, u: REQ_OWNER):
+    return [
+        _salida(x) for x in db.scalars(select(UsuarioModel).order_by(UsuarioModel.User))
+    ]
+
+
+@router.post("/usuarios", response_model=UsuarioAdminOut, status_code=201)
+def crear_usuario(body: UsuarioNuevoIn, db: DB, u: REQ_OWNER):
+    if db.scalar(
+        select(UsuarioModel.IDUsuario).where(UsuarioModel.User == body.usuario)
+    ):
+        raise HTTPException(409, "Ya existe un usuario con ese nombre")
+    nuevo = UsuarioModel(
+        User=body.usuario,
+        PasswordHash=_hasher.hash(body.password),
+        TipoUser=TipoUsuarioLoginEnum(body.tipo),
+        Activo=True,
+    )
+    db.add(nuevo)
+    db.commit()
+    db.refresh(nuevo)
+    return _salida(nuevo)
+
+
+@router.patch("/usuarios/{id_usuario}", response_model=UsuarioAdminOut)
+def editar_usuario(id_usuario: int, body: UsuarioEditarIn, db: DB, u: REQ_OWNER):
+    usuario = db.get(UsuarioModel, id_usuario)
+    if not usuario:
+        raise HTTPException(404, "No existe ese usuario")
+    yo = usuario.IDUsuario == u.IDUsuario
+    # el que edita siempre queda como Owner activo: nunca se puede dejar el sistema sin uno
+    if yo and (
+        body.activo is False
+        or (body.tipo and body.tipo != TipoUsuarioLoginEnum.OWNER.value)
+    ):
+        raise HTTPException(409, "No podés desactivarte ni cambiarte el rol")
+
+    if body.tipo:
+        usuario.TipoUser = TipoUsuarioLoginEnum(body.tipo)
+    if body.activo is not None:
+        usuario.Activo = body.activo
+    if body.password:
+        usuario.PasswordHash = _hasher.hash(body.password)
+    # los tokens anteriores dejan de valer (el JWT dura 12 h y no se puede revocar de otra forma);
+    # al cambiarse la propia clave no se cierra la sesión actual
+    if body.cerrar_sesiones or (body.password and not yo):
+        usuario.SesionDesde = datetime.now(UTC)
+    db.commit()
+    db.refresh(usuario)
+    return _salida(usuario)

@@ -1,5 +1,6 @@
-import { filaClickeable } from "./filaClickeable.js";
-import BotonImagenes from "./BotonImagenes.jsx";
+import { filaClickeable } from "../../hooks/filaClickeable.js";
+import BotonImagenes from "../botones/BotonImagenes.jsx";
+
 // columnas: [{ campo, titulo, formatoLista?, destacada? }]
 // con más de una columna se muestra un encabezado con los títulos
 export default function ListaRanking({

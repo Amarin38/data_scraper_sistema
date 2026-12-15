@@ -1,8 +1,9 @@
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean,
     Date,
+    DateTime,
     String,
     text,
 )
@@ -27,3 +28,4 @@ class UsuarioModel(dbbase):
     Activo: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     UltimoLogin: Mapped[date | None] = mapped_column(Date)
     ModoNoche: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    SesionDesde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

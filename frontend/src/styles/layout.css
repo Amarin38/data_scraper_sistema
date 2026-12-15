@@ -1,45 +1,47 @@
-/* ---------- layout: navbar arriba, <main> ocupa el resto ---------- */
+/* ---------- layout: barra lateral a la izquierda, <main> ocupa el resto ---------- */
 .layout {
   display: flex;
-  flex-direction: column;
   height: 100%;
 }
 
 .layout main {
   flex: 1;
+  min-width: 0;
   min-height: 0;            /* clave: permite achicar y que el scroll sea interno */
   display: flex;
   flex-direction: column;
 }
 
-/* ---------- navbar: sobria, plana, con indicador deslizante (colores --nb-* en variables.css) ---------- */
+/* ---------- barra lateral: replegable (Navbar.jsx agrega .plegada); colores --nb-*, medidas --sb-* ---------- */
 .navbar {
   flex: none;
   display: flex;
-  align-items: center;
-  gap: 4px;
-  height: var(--nb-altura);
-  padding: 0 20px;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--sb-ancho);
+  height: 100%;
   position: relative;
   z-index: 50;
   background: var(--nb-barra);
-  border-bottom: 1px solid var(--nb-borde-inferior);
-  box-shadow: var(--nb-sombra);
+  border-right: 1px solid var(--nb-borde-inferior);
+  transition: width var(--t-media) var(--curva-suave);
 }
 
-/* marca: logo + nombre, separada de las pestañas por una línea fina (solo escritorio) */
+/* marca: logo + nombre, separada de las secciones por una línea fina */
 .nav-marca {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-right: 12px;
-  padding-right: 18px;
-  border-right: 1px solid var(--nb-borde);
+  height: var(--sb-alto-marca);
+  padding: 0 16px;
+  border-bottom: 1px solid var(--nb-borde);
   color: var(--nb-texto-fuerte);
-  font-size: 0.98rem;
+  font-size: var(--sb-fs-marca);
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
+  overflow: hidden;
   text-decoration: none;
   transition: opacity var(--t-rapida);
 }
@@ -50,80 +52,123 @@
 
 .nav-marca:focus-visible {
   outline: 2px solid var(--acento);
-  outline-offset: 4px;
+  outline-offset: -4px;
   border-radius: var(--radio-chico);
 }
 
-.nav-logo { width: 30px; height: 30px; display: block; border-radius: 7px; }
+.nav-logo { flex: none; width: 28px; height: 28px; display: block; border-radius: 7px; }
 
-/* ---------- pestañas ---------- */
+/* ---------- secciones ---------- */
+.nav-tabs {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+}
+
 .tab {
   position: relative;
-  z-index: 1;                                     /* por encima del indicador */
   display: flex;
   align-items: center;
-  height: var(--nb-alto);
-  padding: 0 16px;
-  border: 0;
-  border-radius: var(--nb-radio);
-  background: none;
-  box-shadow: none;
+  gap: 12px;
+  height: var(--sb-alto-item);
+  padding: 0 11px;
+  border-radius: var(--radio-medio);
   color: var(--nb-texto-tab);
-  font-size: 0.92rem;
+  font-size: var(--sb-fs);
   font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;                              /* mientras se expande, el texto aparece recortado */
   text-decoration: none;
   transition: color var(--t-media), background var(--t-media);
   -webkit-tap-highlight-color: transparent;
 }
+
+.tab-icono {
+  flex: none;
+  width: var(--sb-icono);
+  height: var(--sb-icono);
+  color: var(--nb-icono);
+  transition: color var(--t-media);
+}
+
+.tab-corto { display: none; }                    /* etiqueta corta: solo la barra inferior del celular */
+
 @media (hover: hover) {
   .tab:hover:not(.activa) { color: var(--nb-texto-fuerte); background: var(--nb-hover); }
+  .tab:hover:not(.activa) .tab-icono { color: inherit; }
 }
 .tab:active:not(.activa) { background: var(--nb-activo); }
-.tab.activa { color: var(--nb-texto-activo); }
 
-/* indicador: una sola pieza que se desliza hasta la pestaña actual (la posiciona Navbar.jsx con --x y --w) */
-.nav-indicador {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 0;
-  width: var(--w, 0px);
-  transform: translateX(var(--x, 0px));
-  opacity: 0;
-  pointer-events: none;
-}
-.nav-indicador.visible { opacity: 1; }
-.nav-indicador.listo {                             /* la animación se activa recién después de la primera medida */
-  transition:
-    transform var(--t-contenido) var(--curva-suave),
-    width var(--t-contenido) var(--curva-suave),
-    opacity var(--t-media);
-}
-.nav-indicador::before {                           /* pastilla de fondo */
-  content: "";
-  position: absolute;
-  inset: calc((100% - var(--nb-alto)) / 2) 0;
-  border-radius: var(--nb-radio);
+.tab:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
+
+/* sección actual: pastilla suave + barra de acento a la izquierda */
+.tab.activa {
+  color: var(--nb-texto-activo);
   background: var(--nb-pastilla);
   box-shadow: inset 0 0 0 1px var(--nb-pastilla-borde);
 }
-.nav-indicador::after {                            /* línea de acento pegada al borde inferior */
+.tab.activa .tab-icono { color: var(--acento); }
+.tab.activa::before {
   content: "";
   position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
   background: var(--acento);
 }
 
-/* ---------- usuario en la barra: mismo estilo que las pestañas ---------- */
+/* ---------- pie: fecha de datos, usuario y replegar ---------- */
+.nav-pie {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-top: 1px solid var(--nb-borde);
+}
+
+/* el segundo selector repite el estado base: evita que el hover global de button se quede pegado */
+.nav-plegar,
+.nav-plegar:hover:not(:disabled) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: var(--sb-alto-plegar);
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--radio-medio);
+  background: transparent;
+  box-shadow: none;
+  color: var(--nb-texto-tab);
+  font-size: var(--sb-fs-chico);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  transform: none;
+  transition: color var(--t-rapida), background var(--t-rapida);
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  .nav-plegar:hover:not(:disabled) { color: var(--nb-texto-fuerte); background: var(--nb-hover); }
+}
+.nav-plegar:active:not(:disabled) { background: var(--nb-activo); transform: none; }
+.nav-plegar svg {
+  flex: none;
+  width: var(--sb-icono);
+  height: var(--sb-icono);
+  transition: transform var(--t-media) var(--curva-suave);
+}
+
+/* ---------- usuario en el pie ---------- */
 .navbar-usuario {
   --rol: var(--rol-user);         /* color del rol (gris por defecto) */
   position: relative;
-  margin-left: auto;
   display: flex;
   align-items: center;
   color: var(--nb-texto-medio);
@@ -136,13 +181,15 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   height: var(--nb-alto);
-  padding: 0 12px 0 4px;
+  padding: 0 10px 0 4px;
   border: 1px solid var(--nb-borde);
-  border-radius: var(--nb-radio);                /* el mismo redondeo que las pestañas */
+  border-radius: var(--radio-medio);
   background: var(--nb-fondo);
   box-shadow: none;
   color: var(--nb-texto-medio);
+  overflow: hidden;
   transform: none;
   transition: background var(--t-rapida), border-color var(--t-rapida), box-shadow var(--t-rapida), color var(--t-rapida);
   -webkit-tap-highlight-color: transparent;
@@ -150,10 +197,10 @@
 @media (hover: hover) {
   .usuario-disparador:hover:not(:disabled) {
     color: var(--nb-texto-activo);
-    background: var(--nb-pastilla);              /* igual que el hover de una pestaña */
+    background: var(--nb-pastilla);
   }
 }
-/* apretado: mientras lo tocás y mientras el menú está abierto (igual que la pestaña actual) */
+/* apretado: mientras lo tocás y mientras el menú está abierto */
 .usuario-disparador:active:not(:disabled),
 .usuario-disparador[aria-expanded="true"]:not(:disabled) {
   color: var(--nb-texto-activo);
@@ -162,14 +209,14 @@
   box-shadow: var(--nb-presionado-sombra);
 }
 
-/* avatar: cuadrado redondeado, plano y teñido con el color del rol (esquina = radio del botón − aire) */
+/* avatar: cuadrado redondeado, plano y teñido con el color del rol */
 .usuario-avatar {
   box-sizing: border-box;
   flex: none;
   width: 28px;
   height: 28px;
   border: 1px solid color-mix(in srgb, var(--rol) 45%, transparent);
-  border-radius: calc(var(--nb-radio) - 4px);
+  border-radius: calc(var(--radio-medio) - 2px);
   background: color-mix(in srgb, var(--rol) 20%, transparent);
   color: var(--rol);
   overflow: hidden;                              /* recorta los hombros con el borde */
@@ -180,7 +227,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 1px;                       /* antes 3px: el alto de línea nuevo ya deja aire */
+  gap: 1px;
   min-width: 0;
   text-align: left;
 }
@@ -190,32 +237,32 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--nb-texto-fuerte);
-  font-size: 0.85rem;
+  font-size: var(--sb-fs);
   font-weight: 600;
-  line-height: 1.3;               /* antes 1.05: recortaba las letras con cola */
+  line-height: 1.3;
   text-transform: capitalize;
 }
 .usuario-rol {
   color: var(--rol);
-  font-size: 0.6rem;
+  font-size: 0.58rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   line-height: 1;
   text-transform: uppercase;
 }
 
-.usuario-flecha { flex: none; }
+.usuario-flecha { flex: none; margin-left: auto; }
 
 /* un color por rol: el nombre de la clase es el que manda el backend */
 .navbar-usuario.Owner { --rol: var(--rol-owner); }
 .navbar-usuario.Admin { --rol: var(--rol-admin); }
 .navbar-usuario.User  { --rol: var(--rol-user); }
 
-/* ---------- menú desplegable ---------- */
+/* ---------- menú del usuario: se abre a la derecha de la barra ---------- */
 .usuario-menu {
   position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
+  left: calc(100% + 10px);
+  bottom: 0;
   z-index: 40;
   width: 250px;
   padding: 6px;
@@ -224,9 +271,11 @@
   border-radius: var(--radio-grande);
   box-shadow: var(--sombra-menu);
   color: var(--texto-menu);
-  animation: menu-usuario var(--t-rapida) ease-out;
+  animation: menu-lateral var(--t-rapida) ease-out;
 }
 @keyframes menu-usuario { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes menu-lateral { from { opacity: 0; transform: translateX(-6px); } }
+@keyframes menu-arriba { from { opacity: 0; transform: translateY(6px); } }
 
 .usuario-menu-cab {
   display: flex;
@@ -257,7 +306,7 @@
   background: transparent;
   box-shadow: none;
   color: inherit;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 500;
   text-align: left;
 }
@@ -303,13 +352,84 @@
 [aria-checked="true"] > .interruptor { background: var(--acento); }
 [aria-checked="true"] > .interruptor::after { transform: translateX(14px); }
 
+/* ---------- escritorio: replegada (solo íconos) y usuario como una fila más de la barra ---------- */
+@media (min-width: 769px) {
+  .navbar.plegada { width: var(--sb-ancho-plegada); }
+
+  .navbar.plegada :is(.nav-marca span, .tab-texto, .nav-plegar-texto, .usuario-datos, .usuario-flecha, .nav-datos) {
+    display: none;
+  }
+
+  .navbar.plegada .nav-plegar svg { transform: scaleX(-1); }
+
+  /* "Datos al …": leyenda tenue, alineada con los íconos */
+  .nav-pie .nav-datos {
+    padding: 0 11px;
+    text-align: left;
+    color: var(--nb-icono);
+  }
+
+  /* usuario: sin caja ni borde; el avatar (28 px) queda en la misma columna que los íconos de las secciones */
+  .nav-pie .usuario-disparador,
+  .nav-pie .usuario-disparador:hover:not(:disabled) {
+    height: 42px;
+    padding: 0 10px 0 6px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--nb-texto-medio);
+  }
+  @media (hover: hover) {
+    .nav-pie .usuario-disparador:hover:not(:disabled) {
+      background: var(--nb-hover);
+      color: var(--nb-texto-fuerte);
+    }
+  }
+  /* apretado o con el menú abierto: la misma pastilla que la sección actual */
+  .nav-pie .usuario-disparador:active:not(:disabled),
+  .nav-pie .usuario-disparador[aria-expanded="true"]:not(:disabled) {
+    background: var(--nb-pastilla);
+    box-shadow: inset 0 0 0 1px var(--nb-pastilla-borde);
+    color: var(--nb-texto-activo);
+  }
+  .nav-pie .usuario-disparador:focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: -2px;
+  }
+
+  /* replegada: solo el avatar, centrado en la columna de íconos */
+  .navbar.plegada .nav-pie .usuario-disparador,
+  .navbar.plegada .nav-pie .usuario-disparador:hover:not(:disabled) {
+    justify-content: center;
+    padding: 0;
+  }
+
+    /* menú del usuario: hacia arriba, con el ancho de la barra (sin tapar el contenido) */
+  .navbar .usuario-menu {
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 6px);
+    width: auto;
+    animation-name: menu-arriba;
+  }
+
+  /* replegada no entra en 40 px: se abre a la derecha, como antes */
+  .navbar.plegada .usuario-menu {
+    left: calc(100% + 10px);
+    right: auto;
+    bottom: 0;
+    width: 250px;
+    animation-name: menu-lateral;
+  }
+}
+
 @media (max-width: 640px) {
   .usuario-rol { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tab, .usuario-disparador, .usuario-flecha, .interruptor, .interruptor::after { transition: none; }
-  .nav-indicador.listo { transition: none; }
+  .navbar, .tab, .tab-icono, .nav-plegar, .nav-plegar svg,
+  .usuario-disparador, .usuario-flecha, .interruptor, .interruptor::after { transition: none; }
   .usuario-menu { animation: none; }
 }
 

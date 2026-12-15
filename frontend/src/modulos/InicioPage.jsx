@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import PanelLateral from "../components/grafico/PanelLateral.jsx";
-import Celda from "../components/grafico/Celda.jsx";
-import Miniatura from "../components/grafico/Miniatura.jsx";
-import { datos_rapidos_ep } from "../constants.js";
 import { getCacheado } from "../api/client.js";
+import PanelLateral from "../components/grafico/PanelLateral.jsx";
+import Celda from "../components/inicio/Celda.jsx";
+import Miniatura from "../components/inicio/Miniatura.jsx";
+import { datos_rapidos_ep } from "../constants.js";
 import { useMasonry } from "../hooks/useMasonry.js";
 import { useTablero } from "../hooks/useTablero.js";
-import { vistas } from "./repuestos/vistasRepuesto.js";
+import { vistas } from "../hooks/vistasRepuesto.js";
 import {
   PANELES,
   PANELES_POR_ID,
@@ -34,6 +34,8 @@ export default function InicioPage() {
     quitar,
     restablecer,
     personalizado,
+    vistas: vistasPanel,
+    fijarVista,
     guardar,
     descartar,
   } = useTablero(POR_DEFECTO);
@@ -161,7 +163,7 @@ export default function InicioPage() {
             {errorGuardado && (
               <span
                 role="alert"
-                style={{ color: "#dc2626", fontSize: "0.85rem" }}
+                style={{ color: "var(--mal-texto)", fontSize: "0.85rem" }}
               >
                 No se pudo guardar. Reintentá.
               </span>
@@ -237,7 +239,11 @@ export default function InicioPage() {
               onMover={mover}
               onQuitar={quitar}
             >
-              <Componente {...ctx} />
+              <Componente
+                {...ctx}
+                vista={vistasPanel[id]}
+                onVista={(v) => fijarVista(id, v)}
+              />
             </Celda>
           );
         })}

@@ -20,6 +20,9 @@ def usuario_actual(
     u = db.get(UsuarioModel, int(datos["sub"]))
     if not u or not u.Activo:
         raise HTTPException(401, "No autenticado")
+    # "Cerrar sesiones" (panel Admin): un token anterior a esa fecha ya no vale
+    if u.SesionDesde and datos.get("iat", 0) < int(u.SesionDesde.timestamp()):
+        raise HTTPException(401, "No autenticado")
     return u
 
 

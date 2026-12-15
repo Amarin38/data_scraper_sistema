@@ -1,4 +1,4 @@
-import { fmt_charts } from "../../constants.js";
+import { fmt_numero } from "../../constants.js";
 
 const MESES = [
   "Enero",
@@ -14,7 +14,6 @@ const MESES = [
   "Noviembre",
   "Diciembre",
 ];
-const entero = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
 const coma = (n) => Number(n).toFixed(1).replace(".", ",");
 const mes = (i) => MESES[i].toLowerCase();
 
@@ -76,10 +75,10 @@ function FilaAnio({ anio }) {
           titulo={
             v == null
               ? undefined
-              : `${MESES[i]} ${anio.Anio}: ${fmt_charts.format(v)} unidades`
+              : `${MESES[i]} ${anio.Anio}: ${fmt_numero(v, { dec: 1 })} unidades`
           }
         >
-          {v == null ? "" : entero.format(v)}
+          {v == null ? "" : fmt_numero(v, { corto: false })}
         </Celda>
       ))}
     </>

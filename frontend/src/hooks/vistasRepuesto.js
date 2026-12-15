@@ -1,20 +1,24 @@
 import { createElement, lazy, Suspense } from "react";
-import { get } from "../../api/client.js";
+import { get } from "../api/client.js";
 import {
+  duracion_cabeceras_ep,
+  duraciones_ep,
+  estacionalidad_ep,
   indices_ep,
   previsiones_ep,
-  duraciones_ep,
   reincidentes_ep,
-  estacionalidad_ep,
-  duracion_cabeceras_ep,
-} from "../../constants.js";
+} from "../constants.js";
 
 // Cada vista (con ECharts y el calendario) es un chunk aparte: no se baja al abrir Inicio o Repuestos,
 // sino al abrir el panel. Suspense propio: si no, la carga sube al de Layout y blanquea la página.
-const cargarIndices = () => import("./VistaIndicesConsumo.jsx");
-const cargarPrevisiones = () => import("./VistaPrevisiones.jsx");
-const cargarDuracion = () => import("./VistaDuracionRepuestos.jsx");
-const cargarReincidentes = () => import("./VistaCochesReincidentes.jsx");
+const cargarIndices = () =>
+  import("../modulos/repuestos/VistaIndicesConsumo.jsx");
+const cargarPrevisiones = () =>
+  import("../modulos/repuestos/VistaPrevisiones.jsx");
+const cargarDuracion = () =>
+  import("../modulos/repuestos/VistaDuracionRepuestos.jsx");
+const cargarReincidentes = () =>
+  import("../modulos/repuestos/VistaCochesReincidentes.jsx");
 
 function diferida(cargar) {
   const Vista = lazy(cargar);
@@ -70,17 +74,6 @@ const getDuracion = async (id, { desde, hasta } = {}) => {
   return datos;
 };
 const getReincidentes = (id) => get(`${reincidentes_ep}/${id}`);
-
-const pad = (n) => String(n).padStart(2, "0");
-const iso = (d) =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-// día 1 del mes, hace n meses
-const haceMeses = (n) => {
-  const d = new Date();
-  d.setDate(1);
-  d.setMonth(d.getMonth() - n);
-  return iso(d);
-};
 
 export const vistas = {
   "Índices de Consumo": { get: getIndice, Vista: diferida(cargarIndices) },

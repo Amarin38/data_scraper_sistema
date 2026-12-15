@@ -1,0 +1,92 @@
+import { useEffect, useState } from "react";
+import { post } from "../../api/client.js";
+import { admin_copia_ep } from "../../constants.js";
+import { useAdminDatos } from "../../hooks/useAdminDatos.js";
+import { fecha } from "./formato.js";
+import Tarjeta from "./Tarjeta.jsx";
+
+const BASE_TEST = "estadisticas_dota_test";
+
+export default function PanelCopia() {
+  const { datos, error, cargando, recargar } = useAdminDatos(admin_copia_ep);
+  const [confirmar, setConfirmar] = useState("");
+  const [aviso, setAviso] = useState(null);
+
+  // único "polling" de la página: solo mientras la copia está en marcha
+  const enMarcha = !!datos && (datos.pendiente || datos.estado === "corriendo");
+  useEffect(() => {
+    if (!enMarcha) return undefined;
+    const id = setInterval(recargar, 10_000);
+    return () => clearInterval(id);
+  }, [enMarcha, recargar]);
+
+  async function pedir(e) {
+    e.preventDefault();
+    try {
+      await post(admin_copia_ep, { confirmar });
+      setConfirmar("");
+      setAviso(null);
+      recargar();
+    } catch (err) {
+      setAviso(err.message);
+    }
+  }
+
+  return (
+    <Tarjeta
+      titulo="Copiar producción a test"
+      estado={aviso}
+      error={error}
+      listo={!!datos}
+      cargando={cargando}
+      onActualizar={recargar}
+    >
+      {() =>
+        !datos.disponible ? (
+          <p className="admin-vacio">Solo disponible en producción.</p>
+        ) : (
+          <div className="admin-herr-col una">
+            <div>
+              <div className="admin-peligro">
+                Reemplaza <strong>toda</strong> la base {BASE_TEST} por el
+                último backup de producción. Se pierde lo que haya en test, y
+                los usuarios de test pasan a ser los de producción. No corre
+                durante una carga de datos.
+              </div>
+
+              <form className="admin-form" onSubmit={pedir}>
+                <input
+                  value={confirmar}
+                  onChange={(e) => setConfirmar(e.target.value)}
+                  placeholder={`Escribí ${BASE_TEST} para confirmar`}
+                  size={34}
+                  autoComplete="off"
+                />
+                <button
+                  type="submit"
+                  disabled={confirmar !== BASE_TEST || enMarcha}
+                >
+                  Copiar ahora
+                </button>
+              </form>
+
+              {(datos.pendiente || datos.estado) && (
+                <p className="admin-nota">
+                  {datos.pendiente && !datos.estado
+                    ? "Pedido enviado, esperando al servidor…"
+                    : null}
+                  {datos.estado === "corriendo" &&
+                    `En curso desde ${fecha(datos.inicio)}: ${datos.mensaje}`}
+                  {datos.estado === "ok" &&
+                    `Terminó ${fecha(datos.fin)} · ${datos.mensaje}`}
+                  {datos.estado === "error" &&
+                    `Falló ${fecha(datos.fin)}: ${datos.mensaje}`}
+                </p>
+              )}
+            </div>
+          </div>
+        )
+      }
+    </Tarjeta>
+  );
+}

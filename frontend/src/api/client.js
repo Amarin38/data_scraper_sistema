@@ -91,3 +91,56 @@ export async function abrirStream(ruta, params, signal) {
   }
   return res;
 }
+
+async function detalleError(r) {
+  try {
+    const d = await r.json();
+    return typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail);
+  } catch {
+    return `Error ${r.status}`;
+  }
+}
+
+async function pedir(metodo, ruta, cuerpo) {
+  const r = await fetch(urlApi(ruta), {
+    method: metodo,
+    credentials: "include",
+    headers:
+      cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
+    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+  });
+  if (!r.ok) throw new Error(await detalleError(r));
+  return r.status === 204 ? null : r.json();
+}
+
+export const patch = (ruta, cuerpo) => pedir("PATCH", ruta, cuerpo);
+export const borrar = (ruta) => pedir("DELETE", ruta);
+
+// POST que devuelve un archivo (CSV): lo baja con el nombre indicado
+export async function descargar(ruta, cuerpo, nombre) {
+  const r = await fetch(urlApi(ruta), {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cuerpo),
+  });
+  if (!r.ok) throw new Error(await detalleError(r));
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+// sube un archivo como cuerpo crudo (sin multipart)
+export async function subir(ruta, archivo) {
+  const r = await fetch(urlApi(ruta), {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": archivo.type || "application/octet-stream" },
+    body: archivo,
+  });
+  if (!r.ok) throw new Error(await detalleError(r));
+  return r.json();
+}

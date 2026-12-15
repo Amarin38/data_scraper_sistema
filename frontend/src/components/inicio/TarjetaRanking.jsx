@@ -1,11 +1,17 @@
-import { useState } from "react";
-import TarjetaMicro from "./TarjetaMicro.jsx";
+import { Suspense, useState } from "react";
+import SelectorPildoras from "../botones/SelectorPildoras.jsx";
+import SelectorVista from "../botones/SelectorVista.jsx";
 import ListaRanking from "./ListaRanking.jsx";
-import SelectorPildoras from "./SelectorPildoras.jsx";
+import TarjetaMicro from "./TarjetaMicro.jsx";
+import { opcionesVista } from "./vistas.js";
 
 // Uso simple: <TarjetaRanking titulo filas columnas ... />
 // Con selector: opciones={[{ id, etiqueta, ...cambios }]}, donde `cambios` pisa cualquier
-// prop de la tarjeta (titulo, filas, columnas, color, valor, detalle, textoSuma...).
+// prop de la tarjeta (titulo, filas, columnas, valor, detalle, textoSuma...).
+// Vistas alternativas (la lista siempre existe):
+//   vistas={{ barras: { Componente: GraficoX, alto: 270 } }}  // Componente recibe { filas, codigo, descripcion, columnas }
+//   vista / onVista: la elegida y cómo guardarla (llegan por props desde InicioPage)
+// El color ya no es una prop: todas las tarjetas usan el canto neutro y el acento global.
 export default function TarjetaRanking({
   opciones,
   opcionInicial,
@@ -18,12 +24,12 @@ export default function TarjetaRanking({
 
   const {
     titulo,
+    icono,
     filas,
     codigo = "Codigo",
     descripcion = "Descripcion",
     columnas,
     barra,
-    color = "#3b82f6",
     cols = 2,
     cargando,
     error,
@@ -33,14 +39,15 @@ export default function TarjetaRanking({
     textoSuma, // texto bajo el valor grande cuando se suma
     tituloLista,
     posicion = true,
-    acento,
     acciones, // nodo propio entre el detalle y la lista (se ignora si hay opciones)
     accionesTitulo, // nodo propio arriba a la derecha
     onSeleccionar, // click en una fila
     seleccionado, // IDRepuesto de la fila marcada
+    vistas, // vistas alternativas a la lista
+    vista, // id de la vista elegida
+    onVista, // (id) => void
   } = { ...base, ...cambios };
 
-  const acentoReal = acento ?? color;
   const lista = Array.isArray(filas) ? filas : [];
   const primero = lista[0];
   const principal = columnas[columnas.length - 1];
@@ -65,13 +72,30 @@ export default function TarjetaRanking({
     acciones
   );
 
+  const idsAlternativas = vistas ? Object.keys(vistas) : [];
+  const activa = idsAlternativas.includes(vista) ? vista : "lista";
+  const Alternativa = activa === "lista" ? null : vistas[activa].Componente;
+  const cabecera =
+    idsAlternativas.length && onVista ? (
+      <>
+        {accionesTitulo}
+        <SelectorVista
+          opciones={opcionesVista(["lista", ...idsAlternativas])}
+          valor={activa}
+          onCambio={onVista}
+        />
+      </>
+    ) : (
+      accionesTitulo
+    );
+
   return (
     <TarjetaMicro
+      icono={icono}
       titulo={titulo}
       cols={cols}
-      acento={acentoReal}
       acciones={selector}
-      accionesTitulo={accionesTitulo}
+      accionesTitulo={cabecera}
       valor={
         valor ??
         (sumar
@@ -94,20 +118,35 @@ export default function TarjetaRanking({
       cargando={cargando}
       error={error}
       vacio={!cargando && lista.length === 0}
+      alto={
+        typeof vistas?.[activa]?.alto === "function"
+          ? vistas[activa].alto(lista.length)
+          : vistas?.[activa]?.alto
+      }
     >
-      <ListaRanking
-        key={actual.id}
-        filas={lista}
-        codigo={codigo}
-        descripcion={descripcion}
-        columnas={columnas}
-        barra={barra}
-        color={color}
-        titulo={tituloLista}
-        posicion={posicion}
-        onSeleccionar={onSeleccionar}
-        seleccionado={seleccionado}
-      />
+      {Alternativa ? (
+        <Suspense fallback={null}>
+          <Alternativa
+            filas={lista}
+            codigo={codigo}
+            descripcion={descripcion}
+            columnas={columnas}
+          />
+        </Suspense>
+      ) : (
+        <ListaRanking
+          key={actual.id}
+          filas={lista}
+          codigo={codigo}
+          descripcion={descripcion}
+          columnas={columnas}
+          barra={barra}
+          titulo={tituloLista}
+          posicion={posicion}
+          onSeleccionar={onSeleccionar}
+          seleccionado={seleccionado}
+        />
+      )}
     </TarjetaMicro>
   );
 }

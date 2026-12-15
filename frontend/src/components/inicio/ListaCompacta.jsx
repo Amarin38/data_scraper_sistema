@@ -1,4 +1,4 @@
-import { filaClickeable } from "./filaClickeable.js";
+import { filaClickeable } from "../../hooks/filaClickeable.js";
 
 // Lista corta de repuestos: código en pastilla + descripción (hasta 2 líneas).
 // Usa <ul> a propósito: `.tarjeta-grafico > div` estira cualquier div hijo (position: absolute !important).

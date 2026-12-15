@@ -1,14 +1,14 @@
-import TablaGrafico from "../../components/grafico/TablaGrafico.jsx";
-import { CodigoImagen } from "../../components/grafico/BotonImagenes.jsx";
-import { vistas } from "./vistasRepuesto.js";
 import { get, getCacheado } from "../../api/client.js";
+import { CodigoImagen } from "../../components/botones/BotonImagenes.jsx";
+import TablaGrafico from "../../components/tabla/TablaGrafico.jsx";
 import {
+  conjuntos_ep,
   existencia_stock_ep,
   existencia_stock_exportar_ep,
-  conjuntos_ep,
-  fmt_cant,
+  fmt_numero,
   fmt_fecha,
 } from "../../constants.js";
+import { vistas } from "../../hooks/vistasRepuesto.js";
 
 const mesesAFecha = (n) => {
   const d = new Date();
@@ -92,7 +92,7 @@ const filtros_repuestos = [
   },
 ];
 
-const celda = (v) => (v == null ? null : fmt_cant.format(v));
+const celda = (v) => (v == null ? null : fmt_numero(v, { dec: 2 }));
 
 const columnas_repuestos = [
   {
@@ -122,11 +122,7 @@ const columnas_repuestos = [
     claveOrden: "Condicion",
     tipo: "texto",
     alinear: "centro",
-    render: (f) => (
-      <span className={`badge ${f.Condicion === "NUEVO" ? "ok" : "aviso"}`}>
-        {f.Condicion}
-      </span>
-    ),
+    render: (f) => <span className="badge neutro">{f.Condicion}</span>,
   },
   {
     titulo: "Conjunto",
@@ -157,7 +153,7 @@ const columnas_repuestos = [
         return (
           <span
             className="sin-uso"
-            title={`Sin consumo hace más de 2 años · stock ${fmt_cant.format(f.Stock)}`}
+            title={`Sin consumo hace más de 2 años · stock ${fmt_numero(f.Stock, { dec: 2 })}`}
           >
             NO SE USA
           </span>
@@ -174,7 +170,7 @@ const columnas_repuestos = [
               : "sin existencia registrada"
           }
         >
-          {fmt_cant.format(stock)}
+          {fmt_numero(stock, { dec: 2 })}
         </span>
       );
     },
@@ -206,7 +202,7 @@ const columnas_repuestos = [
     alinear: "centro",
     render: (f) =>
       Number(f.Reponer) > 0 ? (
-        <span className="neg">{fmt_cant.format(f.Reponer)}</span>
+        <span className="neg">{fmt_numero(f.Reponer, { dec: 2 })}</span>
       ) : null,
   },
 ];

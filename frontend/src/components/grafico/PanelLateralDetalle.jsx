@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import Pestana from "./Pestana.jsx";
-import EstadoCarga from "../loading/EstadoCarga.jsx";
 import { fechaHoy } from "../../constants.js";
 import { useFlechasPestanas } from "../../hooks/useFlechasPestanas.js";
+import EstadoCarga from "../loading/EstadoCarga.jsx";
+import Pestana from "./Pestana.jsx";
 
 export default function PanelLateralDetalle({
   vistas,

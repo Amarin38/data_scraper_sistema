@@ -1,0 +1,577 @@
+/* ---------- barra superior (usa el aspecto de .filtros) ---------- */
+.filtros.admin-barra { align-items: center; }
+
+.admin-grupo,
+.admin-acciones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-grupo { gap: 12px; }
+
+.admin-vistas {
+  display: flex;
+  gap: 6px;
+}
+
+.admin-barra .admin-vistas button.activa,
+.admin-panel-cab .admin-opcion.activa {
+  background: var(--acento-suave);
+  border-color: var(--acento);
+  color: var(--acento-claro);
+  font-weight: 600;
+}
+
+.admin-barra .admin-modo.activa {
+  background: var(--rojo-suave);
+  border-color: var(--rojo-borde);
+  color: var(--rojo-texto);
+  font-weight: 600;
+}
+
+.admin-barra .admin-ejecutar {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--texto-sobre-acento);
+}
+
+.admin-barra .admin-ejecutar:hover:not(:disabled) {
+  background: var(--acento-fuerte);
+  border-color: var(--acento-fuerte);
+}
+
+.admin-atajo {
+  font-family: inherit;
+  font-size: var(--fs-chico);
+  color: var(--texto-tenue);
+}
+
+/* ---------- cuerpo: (editor + resultados | DER) | esquema ---------- */
+.contenido.admin-cuerpo {
+  --div: 6px;                                    /* grosor de los divisores */
+  grid-template-columns: minmax(0, var(--col-izq, 720fr)) var(--div) minmax(0, var(--col-esq, 280fr));
+  transition: none;                              /* .contenido anima el panel de otras páginas */
+}
+
+.admin-izq {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.admin-sql {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, var(--fila-ed, 350fr)) var(--div) minmax(0, var(--fila-res, 650fr));
+}
+
+.admin-sql[hidden] { display: none; }            /* el display de arriba anularía el atributo hidden */
+.admin-der[hidden] { display: none; }            /* idem para .admin-panel (display grid) */
+
+.admin-panel {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: var(--alto-barra) minmax(0, 1fr);
+  background: var(--sup);
+}
+
+.admin-panel-cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  height: var(--alto-barra);
+  padding: 0 12px;
+  background: var(--sup);
+  box-shadow: 0 1px 0 var(--borde);
+  font-size: var(--fs-chico);
+  font-weight: 600;
+  letter-spacing: var(--espaciado-mayusculas);
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.admin-panel-cab button {
+  height: var(--alto-campo-chico);
+  padding: 0 10px;
+  font-size: var(--fs-chico);
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.admin-estado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--texto-tenue);
+}
+
+.admin-panel-cuerpo {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);            /* la tabla (.columna-tabla) ocupa todo el alto */
+}
+
+/* ---------- divisores ---------- */
+.admin-divisor {
+  position: relative;
+  touch-action: none;
+  outline: none;
+}
+
+.admin-divisor.x { cursor: var(--cur-ew-resize); }
+.admin-divisor.y { cursor: var(--cur-ns-resize); }
+
+.admin-divisor::before {
+  content: "";
+  position: absolute;
+  background: var(--borde);
+}
+
+.admin-divisor.x::before { inset: 0 auto 0 calc(50% - 0.5px); width: 1px; }
+.admin-divisor.y::before { inset: calc(50% - 0.5px) 0 auto 0; height: 1px; }
+
+.admin-divisor:hover::before,
+.admin-divisor:focus-visible::before,
+.admin-divisor.arrastrando::before { background: var(--acento); }
+
+/* ---------- resultados ---------- */
+.admin-error {
+  margin: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  white-space: pre-wrap;
+  border-left: 3px solid var(--cartel-error-borde);
+  color: var(--cartel-error-texto);
+}
+
+.admin-vacio {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  color: var(--texto-tenue);
+}
+
+.admin-null {
+  opacity: 0.5;
+  font-style: italic;
+}
+
+/* ---------- esquema (lista de la derecha) ---------- */
+.esq-cuerpo { grid-template-rows: auto minmax(0, 1fr); }
+
+.admin-buscar {
+  box-sizing: border-box;
+  height: var(--alto-campo-chico);
+  margin: 8px 10px;
+  padding: 0 10px;
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio-medio);
+  background: var(--sup);
+  color: var(--texto-campo);
+  font-size: var(--fs-campo);
+}
+
+.admin-buscar:focus {
+  outline: none;
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px var(--acento-anillo);
+}
+
+.esq-lista {
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 8px;
+  overflow: auto;                                /* lista larga: scrollea como una tabla */
+  list-style: none;
+}
+
+/* grupos: mis tablas / vistas / sistema */
+.esq-sublista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.esq-grupo-tit {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 6px 12px;
+  background: var(--sup2);
+  box-shadow: 0 1px 0 var(--borde);
+  font-size: var(--fs-chico);
+  font-weight: 600;
+  letter-spacing: var(--espaciado-mayusculas);
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.esq-grupo-tit span {
+  font-weight: 400;
+  color: var(--texto-tenue);
+}
+
+.esq-tabla { border-top: 1px solid var(--tabla-linea); }
+
+.esq-tabla summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  list-style: none;
+  cursor: var(--cur-pointer);
+}
+
+.esq-tabla summary::-webkit-details-marker { display: none; }
+.esq-tabla summary:hover { background: var(--tabla-hover-fondo); }
+
+.esq-tabla summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid var(--texto-tenue);
+  border-bottom: 2px solid var(--texto-tenue);
+  transform: rotate(-45deg);
+  transition: transform var(--t-rapida);
+}
+
+.esq-tabla details[open] > summary::before { transform: rotate(45deg); }
+
+.esq-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--texto-fuerte);
+}
+
+.esq-filas {
+  margin-left: auto;
+  font-size: var(--fs-chico);
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-tenue);
+}
+
+.admin-esquema .esq-ver {
+  height: var(--alto-campo-chico);
+  padding: 0 8px;
+  font-size: var(--fs-chico);
+  visibility: hidden;                            /* solo al pasar el mouse o enfocar la fila */
+}
+
+.esq-tabla summary:hover .esq-ver,
+.esq-tabla summary:focus-within .esq-ver { visibility: visible; }
+
+.esq-columnas {
+  margin: 0;
+  padding: 0 0 4px 26px;
+  list-style: none;
+}
+
+.esq-col {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 2px 12px 2px 0;
+  font-size: var(--fs-chico);
+}
+
+.esq-tipo {
+  font-size: var(--fs-chico);
+  color: var(--texto-tenue);
+}
+
+.esq-usada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 12px 4px 26px;
+}
+
+.esq-tam {
+  padding: 2px 12px 6px 26px;
+  font-size: var(--fs-chico);
+  color: var(--texto-tenue);
+}
+
+/* botones de texto del esquema: sin el aspecto de botón global */
+.admin-esquema .esq-btn {
+  all: unset;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border-radius: var(--radio-chico);
+  cursor: var(--cur-pointer);
+}
+
+.admin-esquema .esq-btn:hover { background: var(--acento-suave); }
+.admin-esquema .esq-btn:focus-visible { box-shadow: 0 0 0 2px var(--acento-anillo); }
+.admin-esquema .esq-btn:disabled {
+  opacity: var(--opacidad-deshabilitado);
+  cursor: var(--cur-not-allowed);
+}
+
+.esq-ident {
+  font-family: ui-monospace, monospace;
+  color: var(--texto-fuerte);
+}
+
+.esq-rel { color: var(--acento-claro); }
+.esq-rel.deducida {
+  text-decoration: underline dotted;             /* unión deducida, no es una FK real */
+  text-underline-offset: 3px;
+}
+
+.esq-recargar { font-size: 16px; }
+
+/* ---------- DER (React Flow) ---------- */
+.admin-der .react-flow {
+  --xy-background-color: var(--sup2);
+  --xy-edge-stroke: var(--texto-tenue);
+  --xy-edge-stroke-width: 1.25;
+  --xy-edge-stroke-selected: var(--acento);
+  --xy-minimap-background-color: var(--sup);
+  --xy-minimap-mask-background-color: var(--sup2);
+  --xy-minimap-mask-stroke-color: var(--acento);
+  --xy-minimap-mask-stroke-width: 1;
+  --xy-minimap-node-background-color: var(--acento);
+  --xy-minimap-node-stroke-width: 0;
+  --xy-attribution-background-color: transparent;
+}
+
+.admin-der .react-flow__edge.der-deducida .react-flow__edge-path { stroke-dasharray: 6 4; }
+
+.admin-der .react-flow__edge.der-activa .react-flow__edge-path {
+  stroke: var(--acento);
+  stroke-width: 2;
+}
+
+/* cursores del tema (React Flow trae los suyos) */
+.admin-der .react-flow__pane.draggable,
+.admin-der .react-flow__node.draggable { cursor: var(--cur-grab); }
+
+.admin-der .react-flow__pane.dragging,
+.admin-der .react-flow__node.dragging { cursor: var(--cur-grabbing); }
+
+/* controles de zoom: el estilo global de button les colapsaba los íconos */
+.admin-der .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+  box-shadow: none;
+}
+
+.admin-der .react-flow__controls-button {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--borde);
+  border-radius: 0;
+  background: var(--sup);
+  color: var(--texto-fuerte);
+  cursor: var(--cur-pointer);
+}
+
+.admin-der .react-flow__controls-button:last-child { border-bottom: 0; }
+.admin-der .react-flow__controls-button:hover { background: var(--sup2); }
+
+.admin-der .react-flow__controls-button svg {
+  width: 14px;
+  height: 14px;
+  max-width: none;
+  max-height: none;
+  fill: currentColor;
+}
+
+/* minimapa chico */
+.admin-der .react-flow__minimap {
+  margin: 10px;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+  box-shadow: none;
+}
+
+/* tablas */
+.der-tabla {
+  box-sizing: border-box;
+  background: var(--sup);
+  border: 1px solid var(--borde-marcado);
+  border-radius: var(--radio-medio);
+  box-shadow: var(--sombra-suave);
+  font-size: var(--fs-chico);
+  color: var(--texto-fuerte);
+}
+
+.react-flow__node.selected .der-tabla {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 2px var(--acento-anillo);
+}
+
+.der-cab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-radius: calc(var(--radio-medio) - 1px) calc(var(--radio-medio) - 1px) 0 0;
+  background: var(--acento);
+  color: var(--texto-sobre-acento);
+}
+
+.der-cab.maestra { background: var(--acento-fuerte); }
+
+.der-cab-txt {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.der-titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.der-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  color: color-mix(in srgb, var(--texto-sobre-acento) 78%, transparent);
+}
+
+.der-cant {
+  flex: none;
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+/* tipos de dato por familia */
+.t-num { --tipo-c: var(--tipo-num); }
+.t-txt { --tipo-c: var(--tipo-txt); }
+.t-fecha { --tipo-c: var(--tipo-fecha); }
+.t-bool { --tipo-c: var(--tipo-bool); }
+.t-enum { --tipo-c: var(--tipo-enum); }
+.t-json { --tipo-c: var(--tipo-json); }
+
+.der-tipo {
+  flex: none;
+  max-width: 96px;
+  overflow: hidden;
+  padding: 1px 6px;
+  border-radius: var(--radio-chico);
+  background: color-mix(in srgb, var(--tipo-c) 13%, transparent);
+  color: var(--tipo-c);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+}
+
+.der-col:nth-child(even) { background: color-mix(in srgb, var(--texto-tenue) 5%, transparent); }
+.der-col:hover { background: var(--hover-fila); }
+
+.der-leyenda-tipo { color: var(--tipo-c); }
+
+.der-leyenda-tipo::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--tipo-c);
+}
+
+.der-cols {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.der-col {
+  position: relative;                            /* ancla los puntos de conexión a la fila */
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-top: 1px solid var(--tabla-linea);
+}
+
+.der-pk {
+  flex: none;
+  width: 20px;
+  border-radius: var(--radio-chico);
+  text-align: center;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  color: var(--texto-tenue);
+}
+
+.der-col.pk .der-pk {
+  background: var(--acento-suave);
+  color: var(--acento-claro);
+}
+
+.der-col.pk .der-nom { font-weight: 600; }
+.der-col.fk .der-nom { color: var(--acento-claro); }
+
+.der-nom {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.admin-der .der-ancla {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.der-leyenda::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  margin-right: 5px;
+  vertical-align: middle;
+  border-top: 2px solid var(--texto-tenue);
+}
+
+.der-leyenda.deducida::before { border-top-style: dashed; }

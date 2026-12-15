@@ -8,6 +8,7 @@ const VACIO = {
   anchos: {},
   orden: [],
   bloques: {},
+  vistas: {},
   visibles: null,
   permitidos: null,
 };
@@ -32,6 +33,7 @@ const aServidor = (t, porDefecto) => {
     ...t.orden,
     ...Object.keys(t.anchos),
     ...Object.keys(t.bloques),
+    ...Object.keys(t.vistas),
   ]);
   const Paneles = {};
   for (const id of ids) {
@@ -42,6 +44,7 @@ const aServidor = (t, porDefecto) => {
       Ancho: t.anchos[id] ?? null,
       Bloque: t.bloques[id] ?? null,
       Orden: pos >= 0 ? pos : null,
+      Vista: t.vistas[id] ?? null,
     };
   }
   return { v: 1, Paneles };
@@ -57,15 +60,18 @@ const desdeServidor = ({ Paneles = {}, Permitidos = [] }, porDefecto) => {
   const nuevos = porDefecto.filter((id) => ok(id) && !(id in Paneles));
   const anchos = {};
   const bloques = {};
+  const vistas = {};
   for (const id of ids) {
     const a = acotar(Paneles[id].Ancho, 2, 8);
     const b = acotar(Paneles[id].Bloque, 0, 2);
     if (a !== undefined) anchos[id] = a;
     if (b !== undefined) bloques[id] = b;
+    if (typeof Paneles[id].Vista === "string") vistas[id] = Paneles[id].Vista;
   }
   return {
     anchos,
     bloques,
+    vistas,
     orden: ids
       .filter((id) => Number.isFinite(Paneles[id].Orden))
       .sort((a, b) => Paneles[a].Orden - Paneles[b].Orden),
@@ -155,6 +161,21 @@ export function useTablero(porDefecto) {
     }));
   }, []);
 
+  const fijarVista = useCallback((id, vista) => {
+    setTablero((t) => ({ ...t, vistas: { ...t.vistas, [id]: vista } }));
+    const ant = base.current;
+    if (!ant) return; // sin servidor: queda solo en memoria
+    const estado = {
+      ...ant.estado,
+      vistas: { ...ant.estado.vistas, [id]: vista },
+    };
+    const cuerpo = aServidor(estado, defRef.current);
+    base.current = { estado, texto: JSON.stringify(cuerpo) };
+    put(preferencias_inicio_ep, cuerpo).catch(() => {
+      base.current = ant;
+    });
+  }, []);
+
   // `snapshot` es la ubicación actual de todas las celdas: al mover una, el resto queda fijo donde estaba
   const mover = useCallback(({ id, bloque, antesId, despuesId, snapshot }) => {
     setTablero((t) => {
@@ -212,6 +233,7 @@ export function useTablero(porDefecto) {
     () =>
       setTablero((t) => ({
         ...VACIO,
+        vistas: t.vistas,
         visibles: t.visibles,
         permitidos: t.permitidos,
       })),
@@ -237,6 +259,8 @@ export function useTablero(porDefecto) {
     anchos: tablero.anchos,
     bloques: tablero.bloques,
     permitidos: tablero.permitidos,
+    vistas: tablero.vistas,
+    fijarVista,
     fijarAncho,
     mover,
     agregar,

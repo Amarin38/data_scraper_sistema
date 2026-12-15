@@ -57,3 +57,8 @@ def ordenes(codigo: str) -> list[int]:
 
 def archivo(codigo: str, orden: int) -> str | None:
     return _indice().get(codigo, {}).get(orden)
+
+
+def codigos() -> frozenset[str]:
+    """Códigos que tienen al menos una imagen."""
+    return frozenset(_indice())

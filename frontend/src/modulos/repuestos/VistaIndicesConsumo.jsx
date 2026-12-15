@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import { fmt_charts } from "../../constants.js";
 import Grafico from "../../components/grafico/Grafico.jsx";
 import Kpis from "../../components/grafico/Kpis.jsx";
+import { fmt_numero } from "../../constants.js";
 import { useTemaOscuro } from "../../hooks/useTemaOscuro.js";
 
 const ROJO = "#d64545";
@@ -200,7 +200,7 @@ export default function VistaIndicesConsumo({ datos }) {
     return [
       {
         titulo: "Índice global",
-        valor: fmt_charts.format(global),
+        valor: fmt_numero(global, { dec: 1 }),
         detalle: "unidades cada 100 coches por año",
       },
       {

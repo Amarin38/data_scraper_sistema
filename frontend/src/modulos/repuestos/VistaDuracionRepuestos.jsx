@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { fmt_charts } from "../../constants.js";
+import SelectorPildoras from "../../components/botones/SelectorPildoras.jsx";
+import CampoFecha from "../../components/external/CampoFecha.jsx";
 import Grafico from "../../components/grafico/Grafico.jsx";
-import SelectorPildoras from "../../components/grafico/SelectorPildoras.jsx";
-import CampoFecha from "../../components/CampoFecha.jsx";
-import ListaCabeceras from "./ListaCabeceras.jsx";
 import Spinner from "../../components/loading/Spinner.jsx";
+import { fmt_numero } from "../../constants.js";
+import ListaCabeceras from "./ListaCabeceras.jsx";
 
 const UMBRAL_DISCONTINUADO_ANIOS = 2;
 
@@ -20,11 +20,7 @@ const discontinuado = (f) =>
   new Date(f) <
     new Date(Date.now() - UMBRAL_DISCONTINUADO_ANIOS * 365 * 24 * 3600 * 1000);
 
-// un solo formato numérico (1 decimal, coma) para KPIs y gráfico
-const fmt_dec = new Intl.NumberFormat(fmt_charts.resolvedOptions().locale, {
-  maximumFractionDigits: 1,
-});
-const num = (n) => fmt_dec.format(Number(n));
+const num = (n) => fmt_numero(n, { dec: 1 });
 const pct = (v) => `${Math.round(v * 100)} %`;
 
 // "2,9 años | 34,8 meses"; con menos de 12 meses, solo "5,9 meses"
@@ -278,10 +274,7 @@ export default function VistaDuracionRepuestos({
 
       <div className="grafico-card">
         {hayCabeceras && (
-          <div
-            className="previsiones-modo"
-            style={{ "--acento-tarjeta": "var(--acento)" }}
-          >
+          <div className="previsiones-modo">
             <SelectorPildoras
               opciones={VISTAS}
               valor={modo}

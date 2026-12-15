@@ -1,5 +1,21 @@
 export const cabeceras_ep = "/cabeceras";
 
+export const admin_ep = "/admin";
+export const admin_sql_ep = `${admin_ep}/sql`;
+export const admin_base_ep = `${admin_ep}/base`;
+export const admin_esquema_ep = `${admin_ep}/esquema`;
+export const admin_sql_csv_ep = `${admin_ep}/sql/csv`;
+export const admin_historial_ep = `${admin_ep}/historial`;
+export const admin_consultas_ep = `${admin_ep}/consultas`;
+export const admin_salud_ep = `${admin_ep}/salud`;
+export const admin_conexiones_ep = `${admin_ep}/conexiones`;
+export const admin_cargas_ep = `${admin_ep}/cargas`;
+export const admin_calidad_ep = `${admin_ep}/calidad`;
+export const admin_usuarios_ep = `${admin_ep}/usuarios`;
+export const admin_imagenes_ep = `${admin_ep}/imagenes`;
+export const admin_copia_ep = `${admin_ep}/copia-test`;
+export const datos_actualizacion_ep = "/datos/actualizacion";
+
 export const inicio_ep = "/inicio";
 export const datos_rapidos_ep = `${inicio_ep}/datos-rapidos`;
 export const preferencias_inicio_ep = `/usuario/preferencias${inicio_ep}`;
@@ -33,43 +49,8 @@ export const chasis_modelos_ep = `${parque_movil_ep}/chasis-modelos`;
 export const motor_marcas_ep = `${parque_movil_ep}/motor-marcas`;
 export const motor_modelos_ep = `${parque_movil_ep}/motor-modelos`;
 
+// ── Fechas ──────────────────────────────────────────────────────────────────
 export const fecha_hoy = () => new Date().toLocaleDateString("en-CA");
-
-const ESCALAS = [
-  [1e9, "MM"],
-  [1e6, "M"],
-  [1e3, "K"],
-];
-const fmt_corto_num = new Intl.NumberFormat("es-AR", {
-  maximumFractionDigits: 1,
-});
-
-export function fmt_monto_corto(v) {
-  const n = Number(v);
-  const [div, sufijo] = ESCALAS.find(([d]) => Math.abs(n) >= d) ?? [1, ""];
-  return `$ ${fmt_corto_num.format(n / div)}${sufijo ? ` ${sufijo}` : ""}`;
-}
-
-export const fmt_dinero_corto = { format: fmt_monto_corto };
-
-export const fmt_spark = new Intl.NumberFormat("es-AR", {
-  maximumFractionDigits: 0,
-});
-
-export const fmt_dinero = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-  maximumFractionDigits: 0,
-});
-
-export const fmt_charts = new Intl.NumberFormat("es-AR", {
-  maximumFractionDigits: 1,
-});
-
-export const fmt_num = new Intl.NumberFormat("es-AR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 
 export const fmt_fecha = (s) => {
   if (!s) return null;
@@ -84,16 +65,54 @@ export function fechaHoy() {
   return `${d.getFullYear()}-${mes}-${dia}`;
 }
 
-// cantidades de stock: sin decimales fijos (5, 1.848, 0,5), hasta 2 decimales
-export const fmt_cant = new Intl.NumberFormat(
-  fmt_num.resolvedOptions().locale,
-  {
-    maximumFractionDigits: 2,
-  },
-);
+// ── Números y dinero ────────────────────────────────────────────────────────
+// Dos formateadores para toda la app. Desde 100 mil abrevian ("312,1 mil", "2,3 M", "1,4 MM").
+//   fmt_numero(v, { dec = 0, fijo = false, corto = true })
+//     dec:   decimales máximos          fijo:  fuerza esos decimales (1 → "1,0")
+//     corto: false = valor exacto (tablas, exportaciones)
+//   fmt_pesos(v, opciones) = "$ " + fmt_numero, mismas opciones.
+const LIMITE_CORTO = 100_000;
+const ESCALAS = [
+  [1e9, " MM"],
+  [1e6, " M"],
+  [1e3, " mil"],
+];
+const formatos = new Map();
 
-// precios en pesos: $ 3.447,40
-export const fmt_precio = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-});
+function formato(max, min) {
+  const clave = `${min}-${max}`;
+  if (!formatos.has(clave)) {
+    formatos.set(
+      clave,
+      new Intl.NumberFormat("es-AR", {
+        minimumFractionDigits: min,
+        maximumFractionDigits: max,
+        useGrouping: "always",
+      }),
+    );
+  }
+  return formatos.get(clave);
+}
+
+export function fmt_numero(
+  valor,
+  { dec = 0, fijo = false, corto = true } = {},
+) {
+  const n = Number(valor);
+  if (!Number.isFinite(n)) return "—";
+  const abs = Math.abs(n);
+  if (corto && abs >= LIMITE_CORTO) {
+    for (const [div, sufijo] of ESCALAS) {
+      if (abs >= div * 0.9995) return formato(1, 0).format(n / div) + sufijo;
+    }
+  }
+  const factor = 10 ** dec;
+  const redondeado = Math.round(n * factor) / factor + 0; // "+ 0" evita "-0"
+  return formato(dec, fijo ? dec : 0).format(redondeado);
+}
+
+export function fmt_pesos(valor, opciones) {
+  const n = Number(valor);
+  if (!Number.isFinite(n)) return "—";
+  return `${n < 0 ? "-" : ""}$ ${fmt_numero(Math.abs(n), opciones)}`;
+}

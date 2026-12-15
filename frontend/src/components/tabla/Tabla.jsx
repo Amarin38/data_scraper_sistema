@@ -1,8 +1,8 @@
-import { useState, useMemo, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
+import BotonDescargar from "../botones/BotonDescargar.jsx";
 import EstadoCarga from "../loading/EstadoCarga.jsx";
-import Paginacion from "./Paginacion.jsx";
-import BotonDescargar from "./BotonDescargar.jsx";
 import Spinner from "../loading/Spinner.jsx";
+import Paginacion from "./Paginacion.jsx";
 
 // ancho en px de una columna fija (si no declara `ancho`, 100)
 const anchoFijo = (c) => parseFloat(c.ancho) || 100;

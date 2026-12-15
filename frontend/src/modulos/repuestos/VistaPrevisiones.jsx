@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { fmt_charts, inicio_ep } from "../../constants.js";
-import { useMediaQuery } from "../../hooks/useMediaQuery.js";
+import SelectorPildoras from "../../components/botones/SelectorPildoras.jsx";
+import CampoFecha from "../../components/external/CampoFecha.jsx";
 import Grafico from "../../components/grafico/Grafico.jsx";
 import Kpis from "../../components/grafico/Kpis.jsx";
-import SelectorPildoras from "../../components/grafico/SelectorPildoras.jsx";
-import CampoFecha from "../../components/CampoFecha.jsx";
+import Spinner from "../../components/loading/Spinner.jsx";
+import { fmt_numero, inicio_ep } from "../../constants.js";
+import { useMediaQuery } from "../../hooks/useMediaQuery.js";
 import { useTemaOscuro } from "../../hooks/useTemaOscuro.js";
 import GrillaEstacionalidad from "./GrillaEstacionalidad.jsx";
-import Spinner from "../../components/loading/Spinner.jsx";
 
 const fmtFecha = (iso) => iso.split("-").reverse().join("/");
 
@@ -115,7 +115,7 @@ export default function VistaPrevisiones({
       tooltip: {
         trigger: "axis",
         confine: true,
-        valueFormatter: (v) => fmt_charts.format(v),
+        valueFormatter: (v) => fmt_numero(v, { dec: 1 }),
       },
       legend: {
         bottom: 2,
@@ -133,7 +133,7 @@ export default function VistaPrevisiones({
       },
       grid: { top: 14, left: 40, right: 10, bottom: 60 },
     };
-    const formatoEje = { formatter: (v) => fmt_charts.format(v) };
+    const formatoEje = { formatter: (v) => fmt_numero(v, { dec: 1 }) };
 
     if (modo === "consumo") {
       // todos los meses, sin repetir y en orden ("YYYY-MM" ordena bien como texto)
@@ -190,13 +190,13 @@ export default function VistaPrevisiones({
             const i = ps[0].dataIndex;
             const rango =
               hayBanda && i > iUlt && maximos[i] != null
-                ? `<span style="display:inline-block;margin-right:4px;border-radius:2px;width:10px;height:10px;background:${AMBAR_BANDA}"></span>${NOMBRE_BANDA}: <b>${fmt_charts.format(minimos[i])} – ${fmt_charts.format(maximos[i])}</b>`
+                ? `<span style="display:inline-block;margin-right:4px;border-radius:2px;width:10px;height:10px;background:${AMBAR_BANDA}"></span>${NOMBRE_BANDA}: <b>${fmt_numero(minimos[i], { dec: 1 })} – ${fmt_numero(maximos[i], { dec: 1 })}</b>`
                 : null;
             return [
               ps[0].axisValueLabel,
               ...filas.map(
                 (p) =>
-                  `${p.marker} ${p.seriesName}: <b>${fmt_charts.format(p.value)}</b>`,
+                  `${p.marker} ${p.seriesName}: <b>${fmt_numero(p.value, { dec: 1 })}</b>`,
               ),
               ...(rango ? [rango] : []),
             ].join("<br>");
@@ -402,16 +402,18 @@ export default function VistaPrevisiones({
       const obj = cob?.[`Objetivo${n}`];
       let detalle = "";
       if (obj != null) {
-        detalle = `Stock objetivo: ${fmt_charts.format(obj)}`;
+        detalle = `Stock objetivo: ${fmt_numero(obj, { dec: 1 })}`;
         if (stock != null) {
           const falta = Number(obj) - stock;
           detalle +=
-            falta > 0 ? ` · faltan ${fmt_charts.format(falta)}` : " · cubierto";
+            falta > 0
+              ? ` · faltan ${fmt_numero(falta, { dec: 1 })}`
+              : " · cubierto";
         }
       }
       return {
         titulo: `Próximos ${n} meses`,
-        valor: fmt_charts.format(suma(prev.slice(0, n))),
+        valor: fmt_numero(suma(prev.slice(0, n)), { dec: 1 }),
         detalle,
         tono,
       };
@@ -420,7 +422,7 @@ export default function VistaPrevisiones({
     // stock actual y cuándo se agota: dos tarjetas
     const alDia = cob?.FechaStock ? `al ${fmtFecha(cob.FechaStock)}` : "";
     const st = {
-      valor: stock != null ? fmt_charts.format(stock) : "—",
+      valor: stock != null ? fmt_numero(stock, { dec: 1 }) : "—",
       detalle: alDia || "sin dato de stock",
       tono: stock != null && stock <= 0 ? "mal" : undefined,
     };
@@ -432,14 +434,14 @@ export default function VistaPrevisiones({
         ag.tono = "mal";
       } else if (cob.Agotamiento) {
         const meses =
-          (new Date(cob.Agotamiento) - new Date()) / (30.44 * 24 * 3600 * 1000);
+          (new Date(cob.Agotamiento) - Date().now) / (30.44 * 24 * 3600 * 1000);
         if (meses <= 0) {
           ag.valor = "Ya sin stock";
           ag.detalle = "según lo previsto";
           ag.tono = "mal";
         } else {
           ag.valor = fmtFecha(cob.Agotamiento);
-          ag.detalle = `en ≈ ${fmt_charts.format(meses)} meses`;
+          ag.detalle = `en ≈ ${fmt_numero(meses, { dec: 1 })} meses`;
           ag.tono = meses <= 3 ? "mal" : undefined;
         }
       } else if (cob.MesesCubiertos > 0) {
@@ -455,7 +457,7 @@ export default function VistaPrevisiones({
       kpis: [horizonte(3), horizonte(6), horizonte(12)],
       consumoKpi: {
         titulo: "Consumo mensual",
-        valor: promConsumo != null ? fmt_charts.format(promConsumo) : "—",
+        valor: promConsumo != null ? fmt_numero(promConsumo, { dec: 1 }) : "—",
         detalle: "promedio últimos 12 meses",
       },
       stockKpi: st,
@@ -534,10 +536,7 @@ export default function VistaPrevisiones({
 
       <div className="grafico-card">
         {opciones.length > 1 && (
-          <div
-            className="previsiones-modo"
-            style={{ "--acento-tarjeta": "var(--acento)" }}
-          >
+          <div className="previsiones-modo">
             <SelectorPildoras
               opciones={opciones}
               valor={modo}

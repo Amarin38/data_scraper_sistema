@@ -1,153 +1,178 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import MenuUsuario from "./MenuUsuario.jsx";
+import { useAuth } from "../../auth/AuthContext.jsx";
+import { esOwner } from "../../auth/esOwner.js";
 import {
-  inicio_ep,
-  repuestos_ep,
+  admin_ep,
   ficha_stock_ep,
+  inicio_ep,
   parque_movil_ep,
+  repuestos_ep,
 } from "../../constants.js";
+import DatosActualizados from "./DatosActualizados.jsx";
+import MenuUsuario from "./MenuUsuario.jsx";
 
+const CLAVE_PLEGADA = "nav-plegada";
+
+const leerPlegada = () => {
+  try {
+    return localStorage.getItem(CLAVE_PLEGADA) === "1";
+  } catch {
+    return false;
+  }
+};
+
+const guardarPlegada = (valor) => {
+  try {
+    localStorage.setItem(CLAVE_PLEGADA, valor ? "1" : "0");
+  } catch {
+    /* sin almacenamiento: el estado dura solo mientras la página esté abierta */
+  }
+};
+
+// íconos de trazo fino, todos con la misma grilla de 24 y el mismo grosor
+const trazo = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.8,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+};
+
+const iconos = {
+  inicio: (
+    <>
+      <rect x="3" y="3" width="7.5" height="9" rx="1.6" />
+      <rect x="13.5" y="3" width="7.5" height="5" rx="1.6" />
+      <rect x="13.5" y="11" width="7.5" height="10" rx="1.6" />
+      <rect x="3" y="15" width="7.5" height="6" rx="1.6" />
+    </>
+  ),
+  repuestos: (
+    <>
+      <path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z" />
+      <circle cx="12" cy="12" r="3.4" />
+    </>
+  ),
+  ficha: (
+    <>
+      <path d="M9 4.5H7.5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V6.5a2 2 0 0 0-2-2H15" />
+      <rect x="9" y="3" width="6" height="3.5" rx="1" />
+      <path d="M9 11h6M9 15h4" />
+    </>
+  ),
+  parque: (
+    <>
+      <rect x="4.5" y="3" width="15" height="15" rx="3" />
+      <path d="M4.5 11.5h15M8 7h8M7.5 18v2.5M16.5 18v2.5M2.5 8v3M21.5 8v3" />
+      <path d="M8 14.8h.01M16 14.8h.01" strokeWidth="2.6" />
+    </>
+  ),
+  admin: (
+    <>
+      <ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" />
+      <path d="M4.5 5.5v13c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-13" />
+      <path d="M4.5 12c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8" />
+    </>
+  ),
+};
+
+// corto: etiqueta de la barra inferior del celular
 const items = [
-  { to: inicio_ep, label: "Inicio" },
-  { to: repuestos_ep, label: "Repuestos" },
-  { to: ficha_stock_ep, label: "Ficha Stock" },
-  { to: parque_movil_ep, label: "Parque Movil" },
+  { to: inicio_ep, label: "Inicio", corto: "Inicio", icono: "inicio" },
+  {
+    to: repuestos_ep,
+    label: "Repuestos",
+    corto: "Repuestos",
+    icono: "repuestos",
+  },
+  { to: ficha_stock_ep, label: "Ficha Stock", corto: "Stock", icono: "ficha" },
+  {
+    to: parque_movil_ep,
+    label: "Parque Movil",
+    corto: "Parque",
+    icono: "parque",
+  },
 ];
 
 const norm = (s) => `/${String(s).replace(/^\/+/, "")}`;
 
 export default function Navbar() {
-  const [abierto, setAbierto] = useState(false);
-  const [ind, setInd] = useState(null); // posición del indicador: { x, w }
-  const [listo, setListo] = useState(false);
-  const barra = useRef(null);
+  const [plegada, setPlegada] = useState(leerPlegada); // barra lateral (escritorio)
   const { pathname } = useLocation();
-  const actual = items.find(
+  const { usuario } = useAuth();
+  const tabs = esOwner(usuario)
+    ? [
+        ...items,
+        { to: admin_ep, label: "Admin", corto: "Admin", icono: "admin" },
+      ]
+    : items;
+  const actual = tabs.find(
     (i) => pathname === norm(i.to) || pathname.startsWith(`${norm(i.to)}/`),
   );
 
-  // se cierra al navegar (se ajusta durante el render: sin efecto ni render de más)
-  const [rutaPrevia, setRutaPrevia] = useState(pathname);
-  if (pathname !== rutaPrevia) {
-    setRutaPrevia(pathname);
-    setAbierto(false);
-  }
-
-  // mide la pestaña actual para que el indicador se deslice hasta ella
-  useLayoutEffect(() => {
-    const el = barra.current;
-    if (!el) return;
-    let r1 = 0;
-    let r2 = 0;
-    // la animación se activa recién después de pintar la primera medida (dos cuadros después):
-    // si no, el indicador "viaja" desde el borde al cargar
-    const habilitarAnimacion = () => {
-      cancelAnimationFrame(r1);
-      cancelAnimationFrame(r2);
-      r1 = requestAnimationFrame(() => {
-        r2 = requestAnimationFrame(() => setListo(true));
-      });
-    };
-    const medir = () => {
-      const tab = el.querySelector(".tab.activa");
-      if (!tab || tab.offsetWidth === 0) return setInd(null); // celular: pestañas ocultas
-      const b = el.getBoundingClientRect();
-      const t = tab.getBoundingClientRect();
-      setInd({ x: t.left - b.left, w: t.width });
-      habilitarAnimacion();
-    };
-    medir();
-    const ro = new ResizeObserver(medir);
-    ro.observe(el);
-    document.fonts?.ready.then(medir);
-    return () => {
-      ro.disconnect();
-      cancelAnimationFrame(r1);
-      cancelAnimationFrame(r2);
-    };
-  }, [pathname]);
-
-  // se cierra con Escape o con un toque en la barra fuera del menú
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (e) => {
-      if (!e.target.closest(".nav-tabs, .nav-burger, .nav-fondo"))
-        setAbierto(false);
-    };
-    const tecla = (e) => e.key === "Escape" && setAbierto(false);
-    document.addEventListener("pointerdown", fuera);
-    document.addEventListener("keydown", tecla);
-    return () => {
-      document.removeEventListener("pointerdown", fuera);
-      document.removeEventListener("keydown", tecla);
-    };
-  }, [abierto]);
+  const alternarPlegada = () => {
+    const valor = !plegada;
+    setPlegada(valor);
+    guardarPlegada(valor);
+  };
 
   return (
-    <nav ref={barra} className={`navbar${abierto ? " menu-abierto" : ""}`}>
-      {/* indicador deslizante de la pestaña actual (escritorio) */}
-      <span
-        className={`nav-indicador${ind ? " visible" : ""}${listo ? " listo" : ""}`}
-        style={ind ? { "--x": `${ind.x}px`, "--w": `${ind.w}px` } : undefined}
-        aria-hidden="true"
-      />
-
-      {/* botón de menú: solo se ve en el celular */}
-      <button
-        type="button"
-        className="nav-burger"
-        aria-label="Menú"
-        aria-expanded={abierto}
-        aria-controls="nav-tabs"
-        onClick={() => setAbierto((a) => !a)}
+    <nav className={`navbar${plegada ? " plegada" : ""}`}>
+      {/* marca: lleva a Inicio (replegada o en el celular queda solo el logo) */}
+      <Link
+        to={inicio_ep}
+        className="nav-marca"
+        aria-label="Ir a Inicio"
+        title={plegada ? "Estadísticas Dota" : undefined}
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          {abierto ? (
-            <path d="M6 6l12 12M18 6L6 18" />
-          ) : (
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          )}
-        </svg>
-      </button>
-
-      {/* marca: lleva a Inicio (en el celular queda solo el logo) */}
-      <Link to={inicio_ep} className="nav-marca" aria-label="Ir a Inicio">
         <img className="nav-logo" src="/favicon.svg" alt="" />
         <span>Estadísticas Dota</span>
       </Link>
 
-      {/* página actual: solo celular */}
-      <span className="nav-actual">{actual?.label ?? "Menú"}</span>
+      {/* sección actual: solo celular */}
+      <span className="nav-actual">{actual?.label ?? "Estadísticas Dota"}</span>
 
-      {/* en escritorio este contenedor no existe (display: contents); en el celular es el panel */}
-      <div id="nav-tabs" className="nav-tabs" onClick={() => setAbierto(false)}>
-        {items.map((item) => (
+      {/* escritorio: lista de la barra lateral; celular: barra inferior */}
+      <div className="nav-tabs">
+        {tabs.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
+            aria-label={item.label}
+            title={plegada ? item.label : undefined}
             className={({ isActive }) => (isActive ? "tab activa" : "tab")}
           >
-            {item.label}
+            <svg className="tab-icono" {...trazo}>
+              {iconos[item.icono]}
+            </svg>
+            <span className="tab-texto">{item.label}</span>
+            <span className="tab-corto">{item.corto}</span>
           </NavLink>
         ))}
       </div>
 
-      {abierto && (
-        <div className="nav-fondo" onClick={() => setAbierto(false)} />
-      )}
-
-      <MenuUsuario />
+      {/* pie: fecha de datos, usuario y replegar (en el celular solo queda el usuario) */}
+      <div className="nav-pie">
+        <DatosActualizados />
+        <MenuUsuario />
+        <button
+          type="button"
+          className="nav-plegar"
+          aria-label={plegada ? "Expandir menú" : "Replegar menú"}
+          aria-expanded={!plegada}
+          title={plegada ? "Expandir" : undefined}
+          onClick={alternarPlegada}
+        >
+          <svg {...trazo}>
+            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+            <path d="M9 4v16M15.5 10l-2 2 2 2" />
+          </svg>
+          <span className="nav-plegar-texto">Replegar</span>
+        </button>
+      </div>
     </nav>
   );
 }

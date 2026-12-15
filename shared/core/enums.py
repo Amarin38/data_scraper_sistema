@@ -1,5 +1,4 @@
-from enum import Enum, auto
-
+from enum import Enum, auto, StrEnum
 from strenum import LowercaseStrEnum
 
 
@@ -44,6 +43,33 @@ class CabecerasEnum(Enum):
     TARSA_LANUS = "Tarsa Lanus"
     TARSA_134 = "Tarsa 134"
     EL_PUENTE = "El Puente"
+    MARY_GO = "Mary Go"
+
+
+CABECERAS_EXTERNAS = {
+    "SAES": "SAES",
+    "BARRAGAN": "Barragan",
+    "EXPRESO_QUILMES": "Expreso Quilmes",
+    "MEGACAR": "Megacar S.A.",
+    "GOMERIA": "Gomeria Central",
+}
+
+CabecerasGarantiaEnum = StrEnum(
+    "CabecerasGarantiaEnum",
+    [(m.name, m.value) for m in CabecerasEnum] + list(CABECERAS_EXTERNAS.items()),
+)
+
+
+class EstadoResolucionEnum(Enum):
+    RESUELTO = "RESUELTO"
+    SIN_RESOLVER = "SIN RESOLVER"
+    SIN_FALLA = "SIN FALLA"
+    SIN_DATOS = "SIN DATOS"
+    FACTURADO = "FACTURADO"
+    EN_CURSO = "EN CURSO"
+    ERROR = "ERROR"
+    CORTESIA = "CORTESIA"
+    NOTA_DE_CREDITO = "NOTA DE CREDITO"
 
 
 class UnidadEnum(Enum):
@@ -165,3 +191,20 @@ class TipoUsuarioLoginEnum(Enum):
     ADMIN = "Admin"
     USER = "User"
     OWNER = "Owner"
+
+
+class ResultadoGarantiaEnum(StrEnum):
+    EN_CURSO = "EN_CURSO"
+    FACTURADO = "FACTURADO"
+    RECONOCIDA = "RECONOCIDA"
+    CORTESIA = "CORTESIA"
+    SIN_FALLA = "SIN_FALLA"
+    NO_PROCEDE = "NO_PROCEDE"  # la rechaza Dota
+    NO_RECONOCIDA = "NO_RECONOCIDA"  # la rechaza el proveedor
+    ANULADA = "ANULADA"
+
+
+class FormaResolucionEnum(StrEnum):
+    REPARACION = "REPARACION"
+    REPOSICION = "REPOSICION"
+    NOTA_CREDITO = "NOTA_CREDITO"

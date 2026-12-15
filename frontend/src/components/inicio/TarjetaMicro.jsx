@@ -1,4 +1,5 @@
 import EstadoCarga from "../loading/EstadoCarga.jsx";
+import IconoPanel from "./IconoPanel.jsx";
 
 export default function TarjetaMicro({
   titulo,
@@ -12,6 +13,7 @@ export default function TarjetaMicro({
   children,
   alto,
   acento,
+  icono,
   acciones, // nodo opcional entre el detalle y el gráfico (fuera de .tarjeta-grafico)
   accionesTitulo, // nodo opcional arriba a la derecha de la tarjeta
 }) {
@@ -23,10 +25,15 @@ export default function TarjetaMicro({
         ...(acento ? { "--acento-tarjeta": acento } : {}),
       }}
     >
-      <span className="tarjeta-titulo">{titulo}</span>
-      {accionesTitulo && (
-        <div className="tarjeta-acciones-arriba">{accionesTitulo}</div>
-      )}
+      <header className="tarjeta-cab">
+        <span className="tarjeta-titulo">
+          <IconoPanel nombre={icono} />
+          {titulo}
+        </span>
+        {accionesTitulo && (
+          <div className="tarjeta-acciones-arriba">{accionesTitulo}</div>
+        )}
+      </header>
       <EstadoCarga
         cargando={cargando}
         error={error}

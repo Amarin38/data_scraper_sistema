@@ -12,5 +12,8 @@
 @import './styles/login.css';
 @import './styles/animaciones.css';
 @import './styles/relieve.css';
+@import "./styles/admin.css";
+@import "./styles/actualizacion.css";
+@import "./styles/admin-herramientas.css";
 @import './styles/movil.css';
 @import './styles/cursores.css';

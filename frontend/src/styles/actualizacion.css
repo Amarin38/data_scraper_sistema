@@ -1,0 +1,5 @@
+.nav-datos {
+  font-size: var(--fs-chico);
+  white-space: nowrap;
+  color: var(--texto-tenue);
+}

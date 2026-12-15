@@ -1,4 +1,4 @@
-import { fmt_dinero, fmt_monto_corto } from "../../constants.js";
+import { fmt_pesos } from "../../constants.js";
 
 // filas por cabecera: nombre | barra | monto (mismo formato que "Por cabecera" de Duración)
 export default function ListaGastoCabeceras({ datos }) {
@@ -16,13 +16,13 @@ export default function ListaGastoCabeceras({ datos }) {
           key={f.deposito}
           className="gasto-cab"
           style={{ "--w": `${(f.gasto / max) * 100}%`, "--i": i }}
-          title={`${f.deposito}: ${fmt_dinero.format(f.gasto)} · ${Math.round((f.gasto / total) * 100)} % del total`}
+          title={`${f.deposito}: ${fmt_pesos(f.gasto)} · ${Math.round((f.gasto / total) * 100)} % del total`}
         >
           <span className="gasto-cab-nombre">{f.deposito}</span>
           <span className="gasto-cab-barra">
             <i />
           </span>
-          <span className="gasto-cab-valor">{fmt_monto_corto(f.gasto)}</span>
+          <span className="gasto-cab-valor">{fmt_pesos(f.gasto)}</span>
         </li>
       ))}
     </ul>

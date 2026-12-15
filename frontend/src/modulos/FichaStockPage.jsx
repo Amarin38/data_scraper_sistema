@@ -1,15 +1,18 @@
-import { get, getCacheado } from "../api/client.js";
-import {
-  ficha_stock_ep,
-  cabeceras_ep,
-  movimientos_ep,
-  ficha_stock_exportar_ep,
-} from "../constants.js";
 import { useState } from "react";
-import Tabla from "../components/grafico/Tabla.jsx";
+import { get, getCacheado } from "../api/client.js";
+import { CodigoImagen } from "../components/botones/BotonImagenes.jsx";
 import Filtros from "../components/grafico/Filtros.jsx";
-import { CodigoImagen } from "../components/grafico/BotonImagenes.jsx";
-import { fmt_precio, fmt_cant, fmt_fecha, fecha_hoy } from "../constants.js";
+import Tabla from "../components/tabla/Tabla.jsx";
+import {
+  cabeceras_ep,
+  fecha_hoy,
+  ficha_stock_ep,
+  ficha_stock_exportar_ep,
+  fmt_numero,
+  fmt_fecha,
+  fmt_pesos,
+  movimientos_ep,
+} from "../constants.js";
 
 const getFicha = (filtros) => get(ficha_stock_ep, filtros);
 const getCabeceras = () => getCacheado(cabeceras_ep);
@@ -124,11 +127,7 @@ export default function FichaStockPage() {
       claveOrden: "Cantidad",
       tipo: "numeric",
       alinear: "centro",
-      render: (f) => (
-        <span className={Number(f.Cantidad) < 0 ? "neg" : "pos"}>
-          {fmt_cant.format(f.Cantidad)}
-        </span>
-      ),
+      render: (f) => <span>{fmt_numero(f.Cantidad, { dec: 2 })}</span>,
     },
     {
       titulo: "Precio",
@@ -137,7 +136,9 @@ export default function FichaStockPage() {
       tipo: "numeric",
       alinear: "centro",
       render: (f) =>
-        f.PrecioUnitario != null ? fmt_precio.format(f.PrecioUnitario) : null,
+        f.PrecioUnitario != null
+          ? fmt_pesos(f.PrecioUnitario, { dec: 2, fijo: true })
+          : null,
     },
     {
       titulo: "Interno",

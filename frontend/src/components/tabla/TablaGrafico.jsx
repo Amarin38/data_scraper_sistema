@@ -1,7 +1,7 @@
 import { useState } from "react";
-import Filtros from "./Filtros.jsx";
+import Filtros from "../grafico/Filtros.jsx";
+import PanelLateral from "../grafico/PanelLateral.jsx";
 import Tabla from "./Tabla.jsx";
-import PanelLateral from "./PanelLateral.jsx";
 
 export default function TablaGrafico({
   datosTabla,

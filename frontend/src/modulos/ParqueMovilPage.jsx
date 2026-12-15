@@ -1,18 +1,20 @@
+import { useState } from "react";
 import { get, getCacheado } from "../api/client.js";
+import Filtros from "../components/grafico/Filtros.jsx";
+import Tabla from "../components/tabla/Tabla.jsx";
 import {
-  parque_movil_hist_ep,
   carrocerias_ep,
   chasis_marcas_ep,
   chasis_modelos_ep,
+  fecha_hoy,
+  fmt_fecha,
+  fmt_numero,
   motor_marcas_ep,
   motor_modelos_ep,
   parque_movil_exportar_ep,
+  parque_movil_hist_ep,
 } from "../constants.js";
-import { useState } from "react";
-import Tabla from "../components/grafico/Tabla.jsx";
-import Filtros from "../components/grafico/Filtros.jsx";
-import { fmt_num, fmt_fecha, fecha_hoy } from "../constants.js";
-import { useMovil } from "../components/grafico/paginasVisibles.js";
+import { useMovil } from "../hooks/paginasVisibles.js";
 
 const getParqueMovil = (filtros) => get(parque_movil_hist_ep, filtros);
 const getCarrocerias = () => getCacheado(carrocerias_ep);
@@ -142,7 +144,8 @@ export default function ParqueMovilPage() {
       claveOrden: "KM",
       tipo: "numeric",
       alinear: "centro",
-      render: (f) => (f.KM != null ? fmt_num.format(f.KM) : null),
+      render: (f) =>
+        f.KM != null ? fmt_numero(f.KM, { dec: 1, fijo: true }) : null,
     },
     {
       titulo: "Asientos",

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import CampoFecha from "../CampoFecha.jsx";
+import CampoFecha from "../external/CampoFecha.jsx";
 
 function Campo({ titulo, clase = "", children }) {
   return (

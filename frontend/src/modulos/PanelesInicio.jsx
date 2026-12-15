@@ -1,27 +1,43 @@
-/* eslint-disable react-refresh/only-export-components */
-import TarjetaMicro from "../components/grafico/TarjetaMicro.jsx";
-import TarjetaRanking from "../components/grafico/TarjetaRanking.jsx";
-import ListaCompacta from "../components/grafico/ListaCompacta.jsx";
-import PanelFijados from "../components/grafico/PanelFijados.jsx";
-import {
-  fmt_spark,
-  fmt_dinero,
-  fmt_dinero_corto,
-  fmt_monto_corto,
-} from "../constants.js";
-import { useState } from "react";
-import SelectorPildoras from "../components/grafico/SelectorPildoras.jsx";
-import ListaGastoCabeceras from "../components/grafico/ListaGastoCabeceras.jsx";
+import { lazy, Suspense, useState } from "react";
+import SelectorPildoras from "../components/botones/SelectorPildoras.jsx";
+import SelectorVista from "../components/botones/SelectorVista.jsx";
+import ListaCompacta from "../components/inicio/ListaCompacta.jsx";
+import ListaGastoCabeceras from "../components/inicio/ListaGastoCabeceras.jsx";
+import PanelFijados from "../components/inicio/PanelFijados.jsx";
+import TarjetaMicro from "../components/inicio/TarjetaMicro.jsx";
+import TarjetaRanking from "../components/inicio/TarjetaRanking.jsx";
+import { fmt_numero, fmt_pesos } from "../constants.js";
+
 /*
  * Catálogo de paneles de Inicio. Para sumar uno nuevo: agregar una entrada acá.
  *  - fuente: "rapidos" si usa /datos_rapidos (se pide una sola vez si hay al menos uno visible);
  *            null si el panel trae sus propios datos (solo se piden si está visible, porque solo se monta entonces).
  *  - Componente recibe { datos, cargando, error, onSeleccionar, seleccionado, onFijadosCargados }.
  *  - vista: datos de la miniatura que se muestra al agregar (ver components/grafico/Miniatura.jsx).
+ *
+ * Identidad: cada tarjeta se distingue por su ícono (components/inicio/IconoPanel.jsx), no por color.
+ * Color: canto neutro + acento global de variables.css.
+ * Solo "Críticos sin stock" usa rojo, y solo cuando hay críticos (significado, no decoración).
+ * Números: fmt_numero / fmt_pesos (constants.js) abrevian desde 100 mil.
  */
 
+const GraficoGastoTorta = lazy(
+  () => import("../components/grafico/GraficoGastoTorta.jsx"),
+);
+
+const GraficoImportar = lazy(
+  () => import("../components/grafico/GraficoImportar.jsx"),
+);
+
+// cada alternativa gráfica = una entrada; la lista siempre está
+const VISTAS_IMPORTAR = {
+  barras: {
+    Componente: GraficoImportar,
+    alto: (filas) => 30 + Math.min(filas, 9) * 46,
+  },
+};
+
 const HORIZONTES = [3, 6, 12];
-const VIOLETA = "#8b5cf6";
 const PERIODOS_CAB = [
   { id: 1, etiqueta: "Último mes", titulo: "Gasto por cabecera (último mes)" },
   {
@@ -36,7 +52,13 @@ const PERIODOS_CAB = [
   },
 ];
 
-const num = (v) => fmt_spark.format(Number(v));
+const VISTAS_CAB = [
+  { id: "lista", etiqueta: "Lista" },
+  { id: "torta", etiqueta: "Gráfico de torta" },
+];
+
+const num = (v) => fmt_numero(v);
+const pesos = (v) => fmt_pesos(v);
 
 function PanelImportar({
   datos,
@@ -44,6 +66,8 @@ function PanelImportar({
   error,
   onSeleccionar,
   seleccionado,
+  vista,
+  onVista,
 }) {
   const opciones = HORIZONTES.map((n) => {
     const filas = (n === 3 ? datos?.importar : datos?.[`importar_${n}`]) ?? [];
@@ -57,21 +81,24 @@ function PanelImportar({
   });
   return (
     <TarjetaRanking
+      icono="importar"
       opciones={opciones}
+      vistas={VISTAS_IMPORTAR}
+      vista={vista}
+      onVista={onVista}
       etiquetaSelector="Horizonte de previsión"
       columnas={[
-        { campo: "Prevision", titulo: "Previsto", formatoTitulo: num },
-        { campo: "Stock", titulo: "Stock", formatoTitulo: num },
+        { campo: "Prevision", titulo: "Previsto", formato: num },
+        { campo: "Stock", titulo: "Stock", formato: num },
         {
           campo: "Faltante",
           titulo: "Importar",
           destacada: true,
           formatoTitulo: num,
-          formatoLista: (v) => fmt_spark.format(Math.ceil(Number(v))),
+          formatoLista: (v) => num(Math.ceil(Number(v))),
         },
       ]}
       detalle="repuestos con faltante según previsión"
-      color="#6366f1"
       posicion={false}
       onSeleccionar={onSeleccionar}
       seleccionado={seleccionado}
@@ -88,28 +115,21 @@ function PanelGasto({ datos, cargando, error, onSeleccionar, seleccionado }) {
       etiqueta: "Mayor gasto",
       titulo: "Artículos de mayor gasto (último mes)",
       filas: datos?.mayor_gasto ?? [],
-      columnas: [
-        {
-          campo: "Gasto",
-          formatoTitulo: (v) => fmt_dinero_corto.format(Number(v)),
-          formatoLista: (v) => fmt_dinero.format(Number(v)),
-        },
-      ],
+      columnas: [{ campo: "Gasto", formato: pesos }],
       textoSuma: "Suma del top 10",
-      color: "#F54927",
     },
     {
       id: "consumo",
       etiqueta: "Mayor consumo",
       titulo: "Artículos de mayor consumo (último mes)",
       filas: datos?.mayor_stock ?? [],
-      columnas: [{ campo: "Cantidad", formatoTitulo: num }],
+      columnas: [{ campo: "Cantidad", formato: num }],
       textoSuma: "Unidades del top 10",
-      color: "#f59e0b",
     },
   ];
   return (
     <TarjetaRanking
+      icono="gasto"
       opciones={opciones}
       etiquetaSelector="Ranking del último mes"
       onSeleccionar={onSeleccionar}
@@ -121,19 +141,30 @@ function PanelGasto({ datos, cargando, error, onSeleccionar, seleccionado }) {
   );
 }
 
-function PanelGastoCabeceras({ datos, cargando, error }) {
+function PanelGastoCabeceras({
+  datos,
+  cargando,
+  error,
+  vista: guardada,
+  onVista,
+}) {
   const [sel, setSel] = useState(12);
+  const vista = VISTAS_CAB.some((v) => v.id === guardada) ? guardada : "lista";
   const periodo = PERIODOS_CAB.find((p) => p.id === sel);
   const filas = datos?.[`gasto_cab_${sel}`] ?? [];
   const total = filas.reduce((s, f) => s + Number(f.Gasto), 0);
 
   return (
     <TarjetaMicro
+      icono="cabeceras"
       titulo={periodo.titulo}
+      alto={vista === "torta" ? 200 : undefined}
       cols={2}
-      acento={VIOLETA}
-      valor={fmt_monto_corto(total)}
+      valor={pesos(total)}
       detalle={`Gasto de las cabeceras · ${filas.length}`}
+      accionesTitulo={
+        <SelectorVista opciones={VISTAS_CAB} valor={vista} onCambio={onVista} />
+      }
       acciones={
         <SelectorPildoras
           opciones={PERIODOS_CAB}
@@ -146,7 +177,13 @@ function PanelGastoCabeceras({ datos, cargando, error }) {
       error={error}
       vacio={!cargando && filas.length === 0}
     >
-      <ListaGastoCabeceras key={sel} datos={filas} />
+      {vista === "torta" ? (
+        <Suspense fallback={null}>
+          <GraficoGastoTorta datos={filas} />
+        </Suspense>
+      ) : (
+        <ListaGastoCabeceras key={sel} datos={filas} />
+      )}
     </TarjetaMicro>
   );
 }
@@ -161,8 +198,9 @@ function PanelCriticos({
   const crit = datos?.crit_sin_exist ?? [];
   return (
     <TarjetaMicro
+      icono="criticos"
       titulo="Críticos sin stock"
-      acento="#dc2626"
+      acento={crit.length > 0 ? "var(--rojo)" : undefined}
       valor={crit.length}
       detalle="repuestos críticos con existencia 0"
       tono={crit.length > 0 ? "mal" : "ok"}
@@ -204,7 +242,7 @@ export const PANELES = [
     vista: {
       titulo: "Repuestos fijados",
       valor: "$ 166 M",
-      color: "#15803d",
+      color: "var(--acento)",
       pildoras: 3,
       filas: [100, 62, 30, 6],
     },
@@ -218,7 +256,7 @@ export const PANELES = [
     vista: {
       titulo: "Próximos a importar",
       valor: "14",
-      color: "#6366f1",
+      color: "var(--acento)",
       pildoras: 3,
       filas: [100, 66, 40, 22, 10],
     },
@@ -232,7 +270,7 @@ export const PANELES = [
     vista: {
       titulo: "Críticos sin stock",
       valor: "1",
-      color: "#dc2626",
+      color: "var(--acento)",
       filas: [0, 0],
       sinBarra: true,
     },
@@ -245,8 +283,8 @@ export const PANELES = [
     Componente: PanelGasto,
     vista: {
       titulo: "Artículos de mayor gasto",
-      valor: "$1354 M",
-      color: "#F54927",
+      valor: "$ 1,4 MM",
+      color: "var(--acento)",
       pildoras: 2,
       filas: [100, 55, 42, 25, 14],
     },
@@ -260,7 +298,7 @@ export const PANELES = [
     vista: {
       titulo: "Gasto por cabecera",
       valor: "$ 18 M",
-      color: VIOLETA,
+      color: "var(--acento)",
       pildoras: 3,
       filas: [100, 78, 60, 44, 30, 18],
     },

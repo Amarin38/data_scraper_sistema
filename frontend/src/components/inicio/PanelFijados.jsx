@@ -1,28 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import TarjetaRanking from "./TarjetaRanking.jsx";
-import { fmt_spark, fmt_dinero, fmt_dinero_corto } from "../../constants.js";
 import {
   buscarRepuestos,
   desfijar,
   fijar,
   getFijados,
 } from "../../api/fijados.js";
+import { fmt_numero, fmt_pesos } from "../../constants.js";
+import TarjetaRanking from "./TarjetaRanking.jsx";
 
 const COLUMNAS = [
   {
     campo: "Consumo",
     titulo: "Consumo",
     ancho: "64px",
-    formatoTitulo: (v) => fmt_spark.format(Number(v)),
+    formato: (v) => fmt_numero(v),
   },
   {
     campo: "Gasto", // última columna: de acá sale el total del encabezado
     titulo: "Gasto",
     ancho: "120px",
     destacada: true,
-    formatoTitulo: (v) => fmt_dinero_corto.format(Number(v)),
-    formatoLista: (v) => fmt_dinero.format(Number(v)),
+    formato: (v) => fmt_pesos(v),
   },
 ];
 
@@ -246,10 +245,10 @@ export default function PanelFijados({
 
   return (
     <TarjetaRanking
+      icono="fijados"
       opciones={opciones}
       etiquetaSelector="Período"
       columnas={COLUMNAS}
-      color="#15803d"
       accionesTitulo={
         <SelectorFijados fijados={datos[0] ?? []} onAlternar={alternar} />
       }

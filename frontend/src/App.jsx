@@ -1,8 +1,8 @@
-import { Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
+import { lazy } from "react";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { useAuth } from "./auth/AuthContext.jsx";
 import Layout from "./components/layout/Layout.jsx";
 import LoginPage from "./modulos/LoginPage.jsx";
-import { useAuth } from "./auth/AuthContext.jsx";
-import { lazy } from "react";
 
 const InicioPage = lazy(() => import("./modulos/InicioPage.jsx"));
 const RepuestosPage = lazy(
@@ -11,11 +11,14 @@ const RepuestosPage = lazy(
 const FichaStockPage = lazy(() => import("./modulos/FichaStockPage.jsx"));
 const ParqueMovilPage = lazy(() => import("./modulos/ParqueMovilPage.jsx"));
 
+const AdminPage = lazy(() => import("./modulos/admin/AdminPage.jsx"));
+
 import {
-  inicio_ep,
-  repuestos_ep,
   ficha_stock_ep,
+  inicio_ep,
   parque_movil_ep,
+  repuestos_ep,
+  admin_ep,
 } from "./constants.js";
 
 function Protegida() {
@@ -47,6 +50,7 @@ export default function App() {
           <Route path={repuestos_ep} element={<RepuestosPage />} />
           <Route path={ficha_stock_ep} element={<FichaStockPage />} />
           <Route path={parque_movil_ep} element={<ParqueMovilPage />} />
+          <Route path={admin_ep} element={<AdminPage />} />
         </Route>
       </Route>
     </Routes>

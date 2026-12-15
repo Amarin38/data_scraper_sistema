@@ -13,7 +13,7 @@
     --alto-barra: 46px;
     --inicio-difuminado: 5px;
 
-    /* Líneas y acentos */
+    /* Líneas y acentos (el acento base es el azul; los presets están al final del archivo) */
     --borde: #e2e8f0;
     --acento: #3b82f6;
     --rojo: #ef4444;
@@ -44,8 +44,12 @@
     --texto-calendario: #334155;
     --texto-sobre-acento: #fff;
 
+    --icono-panel-tam: 15px;       /* ícono en el título de las tarjetas */
+    --cab-tarjeta-alto: 28px;      /* alto de la barra del título (ícono, título, acciones) */
+    --cab-tarjeta-borde: color-mix(in srgb, var(--texto-tenue) 16%, transparent);
+
     /* Acento y estados de campos */
-    --acento-suave: #eff6ff;      /* hover/selección sobre superficie */
+    --acento-suave: color-mix(in srgb, var(--acento) 8%, white);      /* hover/selección sobre superficie */
     --acento-anillo: color-mix(in srgb, var(--acento) 15%, transparent);   /* aro de foco */
     --rojo-suave: #fef2f2;        /* fondo de campo inválido */
     --rojo-texto: #dc2626;
@@ -105,7 +109,6 @@
     --pastilla-texto-base: #0f172a;
     --fila-hover-pct: 6%;
     --importar-pct: 100%;
-    --importar-color: #4a7bd0;
     --importar-base: #fff;                 /* el texto "importar" de la tarjeta se mezcla con blanco */
     --codigo-rojo-fondo: rgba(220, 38, 38, 0.1);
     --codigo-rojo-texto: #b91c1c;
@@ -115,7 +118,6 @@
     --seleccion-fondo: color-mix(in srgb, var(--acento) 14%, transparent);
     --acento-guia: color-mix(in srgb, var(--acento) 18%, transparent);
     --acento-anillo-fuerte: color-mix(in srgb, var(--acento) 25%, transparent);
-    --acento-tarjeta-defecto: #6366f1;   /* si la tarjeta no define --acento-tarjeta */
 
     /* Manijas y arrastre del tablero */
     --manija-fondo: rgba(100, 116, 139, 0.55);
@@ -146,7 +148,7 @@
     --opacidad-cargando: 0.5;     /* el contenido se atenúa mientras recarga */
     --spinner-tam: 28px;
     --spinner-pista: #dde3ec;
-    --spinner-color: #4a7bd0;
+    --spinner-color: color-mix(in srgb, var(--acento) 90%, black);
     --texto-tenue: #94a3b8;       /* mensaje de vacío */
     --error-texto: #d64545;
 
@@ -156,13 +158,21 @@
     --sombra-menu: 0 12px 32px rgba(15, 23, 42, 0.28);
     --texto-menu: var(--texto-calendario);
 
-    /* Barra superior (oscura en los dos modos; el modo noche solo la oscurece más) */
+    /* Barra lateral (escritorio) y superior (celular): oscura en los dos modos; el modo noche solo la oscurece más */
+    --sb-ancho: 216px;            /* expandida */
+    --sb-ancho-plegada: 60px;     /* solo íconos */
+    --sb-alto-marca: 56px;        /* franja del logo */
+    --sb-alto-item: 36px;         /* cada sección */
+    --sb-alto-plegar: 32px;       /* botón Replegar */
+    --sb-icono: 18px;
+    --sb-fs: 0.84rem;             /* secciones y nombre de usuario */
+    --sb-fs-marca: 0.9rem;
+    --sb-fs-chico: 0.78rem;       /* botón Replegar */
     --nb-altura: 60px;
-    --nb-alto: 38px;              /* alto de pestañas y botón de usuario */
+    --nb-alto: 38px;              /* alto del botón de usuario */
     --nb-radio: 10px;
     --nb-barra: #1a2332;
     --nb-borde-inferior: #0f172a;
-    --nb-panel: #1b2638;          /* fondo del menú desplegable en móvil */
     --nb-borde: rgba(148, 163, 184, 0.22);
     --nb-fondo: rgba(255, 255, 255, 0.05);
     --nb-sombra: 0 1px 0 rgba(148, 163, 184, 0.1) inset, 0 2px 6px rgba(15, 23, 42, 0.18);
@@ -191,7 +201,7 @@
     /* Login */
     --radio-caja: 14px;
     --alto-campo-grande: 38px;    /* campos y botón del login */
-    --acento-fuerte: #2563eb;     /* hover del botón principal */
+    --acento-fuerte: color-mix(in srgb, var(--acento) 82%, black);    /* hover del botón principal */
     --sombra-login: 0 10px 30px rgba(15, 23, 42, 0.08);
 
     /* Modal (diálogo de descarga) */
@@ -204,7 +214,6 @@
 
     /* Móvil */
     --velo-nav: rgba(15, 23, 42, 0.45);                    /* capa tras el menú y tras el panel */
-    --sombra-nav-panel: 0 14px 34px rgba(0, 0, 0, 0.45);   /* menú de pestañas */
     --sombra-hoja: 0 -10px 30px rgba(15, 23, 42, 0.28);    /* panel que sube desde abajo */
 
     /* Panel lateral, KPI e índices (valor de modo noche abajo) */
@@ -214,9 +223,9 @@
     --kpi-sep: #cbd5e1;
     --kpi-aviso: #94a3b8;
     --kpi-disc: #b45309;                   /* año del último cambio: ámbar si el repuesto ya no se usa */
-    --kpi-prev3: rgba(245, 158, 11, 0.80);                  /* previsión: un color por horizonte */
-    --kpi-prev6: rgba(245, 158, 11, 0.80);
-    --kpi-prev12: rgba(245, 158, 11, 0.80);
+    --kpi-prev3: var(--acento-claro);   /* previsión: mismo acento en los tres horizontes */
+    --kpi-prev6: var(--acento-claro);
+    --kpi-prev12: var(--acento-claro);
     --kpi-compacto-pad: 6px 12px;
     --kpi-compacto-valor: 1.45rem;
     --kpi-compacto-detalle: 0.74rem;
@@ -260,8 +269,8 @@
     --tabla-hover-marca: #d5dde8;          /* barra tenue a la izquierda */
     --tabla-alerta-fondo: #fef2f2;
     --tabla-alerta-hover: #fee9e9;
-    --tabla-sel-fondo: #e8f0ff;
-    --tabla-sel-hover: #e2ecff;
+    --tabla-sel-fondo: color-mix(in srgb, var(--acento) 11%, white);
+    --tabla-sel-hover: color-mix(in srgb, var(--acento) 14%, white);
     --t-fila: 0.3s;                        /* color y barra lateral de las filas, misma suavidad que el panel */
     --sombra-col-fija: 6px 0 8px -6px rgba(15, 23, 42, 0.18);
 
@@ -278,10 +287,10 @@
     /* Paginación y botón descargar */
     --pag-texto: #475569;
     --pag-info-fondo: #f1f5f9;
-    --descargar-fondo: #eff6ff;
-    --descargar-borde: #bfdbfe;
-    --descargar-hover-fondo: #dbeafe;
-    --descargar-hover-borde: #93c5fd;
+    --descargar-fondo: var(--acento-suave);
+    --descargar-borde: color-mix(in srgb, var(--acento) 30%, white);
+    --descargar-hover-fondo: color-mix(in srgb, var(--acento) 17%, white);
+    --descargar-hover-borde: color-mix(in srgb, var(--acento) 45%, white);
 
     /* Botón "Filtros" del celular */
     --toggle-borde: var(--boton-borde);
@@ -320,13 +329,25 @@
     --dur-mas: var(--ok-texto);
     --dur-menos: var(--mal-texto);
     --dur-igual: var(--texto-tenue);
+
+    /*tablas*/
+    --tipo-num: #2563eb;
+    --tipo-txt: #15803d;
+    --tipo-fecha: #c2410c;
+    --tipo-bool: #7e22ce;
+    --tipo-enum: #0f766e;
+    --tipo-json: #64748b;
+
+    --selector-vista-tam: 24px;    /* botones del selector de vista (lista / torta) */
+    --torta-tam: 190px;            /* lado del gráfico de torta */
+    --cobertura-stock: color-mix(in srgb, var(--acento) 30%, transparent);
 }
 
 :root[data-tema="oscuro"] {
     color-scheme: dark;
 
     --spinner-pista: #2a3850;
-    --spinner-color: #5b8ee6;
+    --spinner-color: color-mix(in srgb, var(--acento) 85%, white);
 
     /* base (mismos valores que tenía oscuro.css) */
     --fondo: #0b1220;
@@ -342,7 +363,7 @@
     --texto-enfasis: #e2e8f0;
     --texto-lista-extra: #64748b;
     --texto-calendario: #cbd5e1;
-    --acento-suave: rgba(59, 130, 246, 0.2);
+    --acento-suave: color-mix(in srgb, var(--acento) 20%, transparent);
     --rojo-suave: #3a1d24;
     --rojo-texto: #fca5a5;
     --rojo-borde: #7f1d1d;
@@ -366,7 +387,7 @@
     /* bandeja, opciones y chip */
     --sombra-bandeja: -1px 1px 0 #1d2a3f, -2px 2px 0 #121a2a, -8px 10px 14px -10px rgba(0, 0, 0, 0.7);
     --opcion-hover-fondo: #1f2d44;
-    --acento-hover: #60a5fa;
+    --acento-hover: color-mix(in srgb, var(--acento) 78%, white);
     --chip-fondo: #1a2638;
 
     /* mezclas de listas y miniaturas */
@@ -376,7 +397,6 @@
     --pastilla-texto-base: #fff;
     --fila-hover-pct: 12%;
     --importar-pct: 55%;
-    --importar-color: #7aa7f0;
     --codigo-rojo-fondo: rgba(248, 113, 113, 0.15);
     --codigo-rojo-texto: #fca5a5;
 
@@ -391,9 +411,6 @@
     --kpi-filtro-fondo: var(--sup);
     --kpi-aviso: #64748b;
     --kpi-disc: #fbbf24;
-    --kpi-prev3: #2dd4bf;
-    --kpi-prev6: #a78bfa;
-    --kpi-prev12: #e879f9;
     --leyenda-fondo: var(--pop-fondo);
     --leyenda-borde: var(--pop-borde);
     --leyenda-texto: var(--pop-texto);
@@ -411,8 +428,8 @@
     --tabla-hover-marca: #475569;
     --tabla-alerta-fondo: #34202a;
     --tabla-alerta-hover: #402730;
-    --tabla-sel-fondo: #1a2d52;
-    --tabla-sel-hover: #203662;
+    --tabla-sel-fondo: color-mix(in srgb, var(--acento) 20%, var(--sup));
+    --tabla-sel-hover: color-mix(in srgb, var(--acento) 26%, var(--sup));
 
     /* badges */
     --badge-ok-fondo: rgba(34, 197, 94, 0.16);
@@ -460,10 +477,28 @@
     /* modal */
     --velo-modal: rgba(0, 0, 0, 0.6);
     --opcion-fondo: var(--sup2);
-    --acento-claro: #93c5fd;
+    --acento-claro: color-mix(in srgb, var(--acento) 50%, white);
 
-    /* barra superior */
+    /* barra lateral / superior */
     --nb-barra: #0f1624;
     --nb-borde-inferior: #070b13;
-    --nb-panel: #111a2a;
+
+    /*tablas*/
+    --tipo-num: #60a5fa;
+    --tipo-txt: #4ade80;
+    --tipo-fecha: #fb923c;
+    --tipo-bool: #c084fc;
+    --tipo-enum: #2dd4bf;
+    --tipo-json: #94a3b8;
 }
+
+/* ── Presets de acento: data-acento="verde|ambar|violeta|grafito" en <html>. El azul es el valor base. ── */
+:root[data-acento="verde"]   { --acento: #15803d; }
+:root[data-acento="ambar"]   { --acento: #b45309; }
+:root[data-acento="violeta"] { --acento: #7c3aed; }
+:root[data-acento="grafito"] { --acento: #475569; }
+
+:root[data-tema="oscuro"][data-acento="verde"]   { --acento: #16a34a; }
+:root[data-tema="oscuro"][data-acento="ambar"]   { --acento: #d97706; --texto-sobre-acento: #1f2937; }
+:root[data-tema="oscuro"][data-acento="violeta"] { --acento: #8b5cf6; }
+:root[data-tema="oscuro"][data-acento="grafito"] { --acento: #94a3b8; --texto-sobre-acento: #0f172a; }

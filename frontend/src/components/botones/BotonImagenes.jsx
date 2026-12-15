@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import Spinner from "../loading/Spinner.jsx";
 import { get, urlApi } from "../../api/client.js";
 import { repuesto_imagenes_ep } from "../../constants.js";
+import Spinner from "../loading/Spinner.jsx";
 
 const urlImagen = (id, orden) =>
   urlApi(`${repuesto_imagenes_ep(id)}/${orden}`, {});

@@ -3,55 +3,50 @@
 /* lo que solo existe en el celular: fuera del @media va oculto */
 .filtros-toggle { display: none; }
 .panel-fondo { display: none; }
-.nav-burger, .nav-actual, .nav-fondo { display: none; }
-.nav-tabs { display: contents; }   /* en escritorio el contenedor no existe: las pestañas son hijas directas de la barra */
-
-@keyframes nav-fondo-in { from { opacity: 0; } }
+.nav-actual { display: none; }
 
 @media (max-width: 768px) {
-  /* alto real de la pantalla (la barra de direcciones del celular se achica al scrollear) */
-  .layout { --alto-nav: 52px; height: 100dvh; }
+  /* alto real de la pantalla (la barra de direcciones del celular se achica al scrollear):
+     barra superior arriba y barra de pestañas fija abajo (su alto queda reservado con padding-bottom) */
+  .layout {
+    --alto-nav: 52px;
+    --alto-tabs: calc(56px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+    height: 100dvh;
+    flex-direction: column;
+    padding-bottom: var(--alto-tabs);
+  }
 
-  /* ---- barra superior: botón de menú, logo, página actual y usuario ---- */
+  /* ---- barra superior: logo, sección actual y usuario ---- */
   .navbar {
-    --nb-alto: 44px;                          /* botones de la barra: tamaño táctil */
+    --nb-alto: 44px;                          /* botón de usuario: tamaño táctil */
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    width: auto;
     height: var(--alto-nav);
     padding: 0 8px;
-    gap: 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--nb-borde-inferior);
+    box-shadow: var(--nb-sombra);
+    transition: none;
   }
 
-  .nav-indicador { display: none; }            /* sin indicador deslizante en el celular */
+  .nav-pie { display: contents; }              /* el usuario pasa a ser hijo directo de la barra */
+  .nav-datos,
+  .nav-plegar,
+  .nav-plegar:hover:not(:disabled) { display: none; }
 
-  /* marca de escritorio, solo el logo: queda el separador fino antes de la página actual */
-  .nav-marca { flex: none; margin-right: 0; padding-right: 10px; }
+  /* marca, solo el logo: separador fino a la derecha antes de la sección actual */
+  .nav-marca {
+    height: auto;
+    margin-right: 0;
+    padding: 0 10px 0 0;
+    border-bottom: 0;
+    border-right: 1px solid var(--nb-borde);
+    overflow: visible;
+  }
   .nav-marca span { display: none; }
-  .nav-logo { width: 28px; height: 28px; }
-
-  /* el hover repite el estado base: evita que el hover global de button se quede pegado al tocar */
-  .nav-burger,
-  .nav-burger:hover:not(:disabled) {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: var(--nb-alto);
-    height: var(--nb-alto);
-    padding: 0;
-    border: 1px solid var(--nb-borde);
-    border-radius: var(--nb-radio);
-    background: var(--nb-fondo);
-    box-shadow: none;
-    color: var(--nb-icono-activo);
-    transform: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-  /* apretado: mientras lo tocás y mientras el menú está abierto */
-  .nav-burger:active:not(:disabled),
-  .nav-burger[aria-expanded="true"]:not(:disabled) {
-    background: color-mix(in srgb, var(--acento) 16%, transparent);
-    border-color: color-mix(in srgb, var(--acento) 55%, transparent);
-    box-shadow: var(--nb-presionado-sombra);
-    transform: none;
-  }
 
   .nav-actual {
     display: block;
@@ -65,66 +60,67 @@
     font-weight: 600;
   }
 
-  /* menú desplegable: panel fijo debajo de la barra, con las mismas pestañas de escritorio */
-  .nav-tabs { display: none; }
-  .navbar.menu-abierto .nav-tabs {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+  /* ---- barra inferior de pestañas: ícono + etiqueta corta, siempre visible ---- */
+  .nav-tabs {
     position: fixed;
-    top: calc(var(--alto-nav) + 6px);
-    left: 8px;
-    z-index: 2;
-    width: min(280px, calc(100vw - 16px));
-    padding: 8px;
-    background: var(--nb-panel);
-    border: 1px solid var(--nb-borde);
-    border-radius: var(--radio-caja);
-    box-shadow: var(--sombra-nav-panel);
-    animation: menu-usuario var(--t-rapida) ease-out;
-  }
-  .nav-tabs .tab { height: 44px; padding: 0 14px; border-radius: var(--nb-radio); font-size: 0.95rem; }
-  /* pestaña actual: igual que en escritorio (pastilla suave) más la barra de acento */
-  .nav-tabs .tab.activa {
-    background: var(--nb-pastilla);
-    box-shadow: inset 0 0 0 1px var(--nb-pastilla-borde);
-  }
-  .nav-tabs .tab.activa::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 11px;
-    bottom: 11px;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: var(--acento);
-  }
-
-  /* capa oscura: bloquea la pantalla mientras el menú está abierto */
-  .nav-fondo {
-    display: block;
-    position: fixed;
-    top: var(--alto-nav);
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 1;
-    background: var(--velo-nav);
-    animation: nav-fondo-in var(--t-media) ease-out;
-    -webkit-tap-highlight-color: transparent;
+    z-index: 2;
+    box-sizing: border-box;
+    flex-direction: row;
+    gap: 0;
+    height: var(--alto-tabs);
+    padding: 0 4px env(safe-area-inset-bottom, 0px);
+    background: var(--nb-barra);
+    border-top: 1px solid var(--nb-borde);
+  }
+  .nav-tabs .tab {
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    height: auto;
+    padding: 0;
+    font-size: 0.66rem;
+    letter-spacing: 0.01em;
+  }
+  .nav-tabs .tab-icono { width: 22px; height: 22px; }
+  .nav-tabs .tab-texto { display: none; }
+  .nav-tabs .tab-corto {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.1;
+  }
+  /* sección actual: sin pastilla, ícono en acento y una línea fina arriba */
+  .nav-tabs .tab.activa { background: none; box-shadow: none; }
+  .nav-tabs .tab.activa::before {
+    top: 0;
+    bottom: auto;
+    left: 50%;
+    width: 28px;
+    height: 2px;
+    border-radius: 0 0 2px 2px;
+    transform: translateX(-50%);
   }
 
   /* usuario: solo el avatar, en un botón redondo; el menú se saca de la barra con fixed */
   .usuario-datos,
   .usuario-flecha { display: none; }
   .usuario-disparador,
-  .usuario-disparador:hover:not(:disabled) { padding: 4px; gap: 0; }
+  .usuario-disparador:hover:not(:disabled) { width: auto; padding: 4px; gap: 0; }
   .usuario-avatar { width: 34px; height: 34px; }
   .usuario-menu {
     position: fixed;
     top: calc(var(--alto-nav) + 6px);
     right: 8px;
+    bottom: auto;
+    left: auto;
     width: min(260px, calc(100vw - 16px));
+    animation-name: menu-usuario;
   }
 
   /* ---- páginas y filtros ---- */
@@ -185,7 +181,7 @@
   .paginacion .pag-puntos { width: 34px; min-width: 34px; height: 44px; padding: 0; }   /* mismo ancho para todo: no se agranda con "516" */
   .paginacion .pag-puntos.pag-texto { width: auto; padding: 0 8px; }
 
-  /* ---- panel lateral: hoja que sube desde abajo, con fondo para cerrar ---- */
+  /* ---- panel lateral: hoja que sube desde abajo (por encima de la barra de pestañas), con fondo para cerrar ---- */
   .contenido.con-panel {
     grid-template-columns: 1fr;
     position: relative;                          /* el libro pasa por encima de la barra de filtros (z-index 3) */
@@ -198,7 +194,7 @@
     top: var(--alto-nav);
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: var(--alto-tabs);
     z-index: 29;
     background: var(--velo-nav);
     opacity: 0;
@@ -213,9 +209,9 @@
     top: auto;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: var(--alto-tabs);
     /* deja una franja de unos 48 px de tabla visible arriba para tocar y cerrar */
-    height: min(88dvh, calc(100dvh - var(--alto-nav) - 48px));
+    height: min(88dvh, calc(100dvh - var(--alto-nav) - var(--alto-tabs) - 48px));
     z-index: 30;
     border-radius: 16px 16px 0 0;
     box-shadow: var(--sombra-hoja);
@@ -242,8 +238,6 @@
 
   .fijados-btn { height: 40px; padding: 0 16px; font-size: 14px; }
   .fijados-btn-mas { width: 12px; height: 12px; }
-  .tarjeta-acciones-arriba { top: 8px; right: 8px; }
-  .tarjeta:has(> .tarjeta-acciones-arriba) .tarjeta-titulo { padding-right: 104px; }
   .fijados-pop > input { padding: 12px; font-size: 16px; }   /* 16 px: iOS no hace zoom al enfocar */
   .fijados-pop label { padding: 12px 8px; }
 
@@ -256,7 +250,9 @@
   .celda-quitar svg { width: 14px; height: 14px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .navbar.menu-abierto .nav-tabs,
-  .nav-fondo { animation: none; }
+@media (max-width: 768px) {
+  .contenido.admin-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .admin-divisor.x,
+  .admin-esquema,
+  .admin-atajo { display: none; }
 }
