@@ -1,3 +1,4 @@
+import Mensaje from "../../components/controles/Mensaje.jsx";
 // duración por cabecera: de cada 100 repuestos, cuántos duran más que la mediana de todas
 
 const MARGEN = 5; // puntos alrededor del 50 %
@@ -13,9 +14,9 @@ export default function ListaCabeceras({ datos, referencia }) {
   const filas = datos.Cabeceras;
   if (!filas.length) {
     return (
-      <p className="vacio-grafico">
+      <Mensaje clase="vacio-grafico">
         Sin cabeceras con suficientes cambios para comparar
-      </p>
+      </Mensaje>
     );
   }
 

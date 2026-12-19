@@ -84,54 +84,7 @@
   scrollbar-width: none;
 }
 
-.panel-tab {
-  flex: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  padding: 0 12px;
-  font-size: var(--fs-chico);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--texto-suave);
-  white-space: nowrap;
-}
-.panel-tab:hover:not(:disabled) {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  color: var(--texto-color-prin);
-}
-.panel-tab.activa,
-.panel-tab.activa:hover:not(:disabled) {
-  color: var(--acento);
-  border-bottom-color: var(--acento);
-}
-
 /* ✕ dibujada con CSS: se ve igual con cualquier fuente */
-.panel-tab.cerrar {
-  width: 44px;
-  margin-left: auto;
-  padding: 0;
-  position: sticky;                              /* queda fija a la derecha aunque las pestañas scrolleen */
-  right: 0;
-  background: var(--sup);
-  font-size: 0;                                  /* oculta el ✕ de texto */
-}
-.panel-tab.cerrar::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 14px;
-  height: 14px;
-  background:
-    linear-gradient(45deg,  transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px)),
-    linear-gradient(-45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px));
-}
-.panel-tab.cerrar:hover:not(:disabled) { color: var(--error-texto); background: var(--sup); }
 
 /* flechas para desplazar las pestañas cuando no entran */
 .panel-tabs-marco { position: relative; flex: none; }
@@ -318,18 +271,6 @@
 .kpi.prev12 .kpi-valor, .kpi.prev12 { color: var(--kpi-prev12); }
 
 /* tarjetas de fecha dentro de .kpis */
-.kpi-fecha {
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 600;
-  height: 30px;
-  box-sizing: border-box;
-  padding: 0 6px;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-medio);
-  background: var(--sup2);
-  color: var(--texto-campo);
-}
 
 /* ---------- gráfico ---------- */
 /* recuadrado; ocupa el alto que sobra (en panel angosto el mínimo baja a 200px) */
@@ -796,4 +737,14 @@
   .kpis.indices { grid-template-columns: repeat(2, 1fr); }
 
   .grafico-card { min-height: 200px; padding: 8px; }
+}
+
+/* pestañas genéricas (Pestanas) dentro de la barra del panel: una sola fila que se desplaza */
+.panel-tabs { align-items: center; padding-right: 0; }
+.panel-tabs .pestanas { flex: none; flex-wrap: nowrap; }
+.panel-tabs .panel-cerrar {
+  position: sticky;                              /* queda fija a la derecha aunque las pestañas scrolleen */
+  right: 0;
+  margin-left: auto;
+  background: var(--sup);
 }

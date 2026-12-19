@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import BotonDescargar from "../botones/BotonDescargar.jsx";
-import EstadoCarga from "../loading/EstadoCarga.jsx";
-import Spinner from "../loading/Spinner.jsx";
-import Paginacion from "./Paginacion.jsx";
+import EstadoCarga from "../controles/EstadoCarga.jsx";
+import Spinner from "../controles/Spinner.jsx";
+import Paginacion from "../controles/Paginacion.jsx";
 
 // ancho en px de una columna fija (si no declara `ancho`, 100)
 const anchoFijo = (c) => parseFloat(c.ancho) || 100;
@@ -180,8 +180,9 @@ export default function Tabla({
     <BotonDescargar
       ruta={exportar.ruta}
       nombre={exportar.nombre}
-      filtros={filtros}
+      filtros={exportar.params && filtros ? exportar.params(filtros) : filtros}
       orden={ordenServidor ? orden : null}
+      cuerpo={exportar.cuerpo && filtros ? exportar.cuerpo(filtros) : undefined}
     />
   );
 

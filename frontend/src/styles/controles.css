@@ -1,0 +1,525 @@
+/* Controles genéricos (components/controles): un solo aspecto en toda la app.
+   Toman el de la barra de filtros; cuando cada sección migre, se borran las reglas
+   equivalentes de .filtros/.campos en filtros.css. */
+
+/* ---------- texto, número y desplegable ---------- */
+.control {
+  box-sizing: border-box;
+  height: var(--alto-campo);
+  padding: 0 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+  background-color: var(--sup2);
+  color: var(--texto-color-prin);
+  font: inherit;
+  font-size: var(--fs-campo);
+  transition:
+    border-color var(--t-rapida),
+    box-shadow var(--t-rapida),
+    background-color var(--t-rapida);
+}
+
+.control::placeholder {
+  color: var(--texto-suave);
+}
+
+.control:focus {
+  outline: none;
+  border-color: var(--acento);
+  background-color: var(--sup);
+  box-shadow: 0 0 0 3px var(--acento-anillo);
+}
+
+.control[aria-invalid="true"] {
+  border-color: var(--rojo);
+  background-color: var(--rojo-suave);
+}
+
+select.control {
+  cursor: var(--cur-pointer);
+}
+
+/* lista abierta con el mismo estilo (Chrome/Edge); la flecha es la de flecha.css */
+@media (hover: hover) and (pointer: fine) {
+  @supports (appearance: base-select) {
+    select.control,
+    select.control::picker(select) {
+      appearance: base-select;
+    }
+
+    select.control {
+      align-items: center;
+      gap: 10px;
+    }
+
+    select.control::picker(select) {
+      margin-top: 4px;
+      padding: 4px;
+      border: 1px solid var(--borde);
+      border-radius: var(--radio-medio);
+      background: var(--sup);
+      box-shadow: var(--sombra-lista);
+    }
+
+    select.control option {
+      padding: 6px 10px;
+      border-radius: var(--radio-chico);
+      font-size: var(--fs-campo);
+      cursor: var(--cur-pointer);
+    }
+
+    select.control option:hover {
+      background: var(--acento-suave);
+    }
+
+    select.control option:checked {
+      font-weight: 600;
+    }
+
+    select.control::picker-icon {
+      display: none;
+    }
+  }
+}
+
+/* ---------- caja con botón adentro (contraseña) ---------- */
+.control-caja {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--alto-campo);
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+  background: var(--sup2);
+}
+
+.control-caja:focus-within {
+  border-color: var(--acento);
+  background: var(--sup);
+  box-shadow: 0 0 0 3px var(--acento-anillo);
+}
+
+.control-caja[aria-invalid="true"] {
+  border-color: var(--rojo);
+  background: var(--rojo-suave);
+}
+
+.control-caja input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--texto-color-prin);
+  font: inherit;
+  font-size: var(--fs-campo);
+}
+
+.control-caja button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--texto-suave);
+  box-shadow: none;
+}
+
+.control-caja button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.control-caja button:hover:not(:disabled) {
+  background: var(--acento-suave);
+  color: var(--acento-claro);
+  box-shadow: none;
+}
+
+.control-caja button:active:not(:disabled) {
+  transform: none;
+}
+
+.campo-pie {
+  color: var(--texto-suave);
+  font-size: var(--fs-chico);
+  text-align: right;
+}
+
+/* ---------- botones ----------
+   Doble clase (.boton.boton): le gana a reglas de contexto como `.admin-panel-cab button`,
+   así el botón se ve igual en cualquier lado. */
+.boton.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: var(--alto-campo);
+  padding: 0 14px;
+  font-size: var(--fs-campo);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.boton.boton-chico {
+  gap: 6px;
+  height: var(--alto-campo-chico);
+  padding: 0 10px;
+  font-size: var(--fs-chico);
+}
+
+.boton.boton-solo-icono {
+  width: var(--alto-campo);
+  padding: 0;
+}
+
+.boton.boton-chico.boton-solo-icono {
+  width: var(--alto-campo-chico);
+}
+
+.boton-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.boton-chico .boton-icono {
+  width: 14px;
+  height: 14px;
+}
+
+.boton-icono svg {
+  width: 100%;
+  height: 100%;
+}
+
+.boton.boton-principal {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: var(--texto-sobre-acento);
+  font-weight: 600;
+}
+
+.boton.boton-principal:hover:not(:disabled) {
+  border-color: var(--acento-hover);
+  background: var(--acento-hover);
+}
+
+.boton.boton-peligro {
+  border-color: color-mix(in srgb, var(--rojo) 45%, transparent);
+  color: var(--rojo);
+}
+
+.boton.boton-peligro:hover:not(:disabled) {
+  border-color: var(--rojo);
+  background: var(--rojo-suave);
+}
+
+.boton.boton-sutil {
+  border-color: transparent;
+  background: transparent;
+  color: var(--acento);
+}
+
+.boton.boton-sutil:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--acento-suave);
+  box-shadow: none;
+}
+
+/* texto clickeable (listas, árboles): sin caja ni alto fijo */
+.boton.boton-enlace {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--acento);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+}
+
+.boton.boton-enlace:hover:not(:disabled) {
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+}
+
+.boton.boton-enlace:active:not(:disabled) {
+  transform: none;
+}
+
+/* interruptor encendido (aria-pressed) */
+.boton.boton-activo {
+  border-color: var(--acento);
+  background: var(--acento-suave);
+  color: var(--acento-claro);
+  font-weight: 600;
+}
+
+.boton.boton-peligro.boton-activo {
+  border-color: var(--rojo-borde);
+  background: var(--rojo-suave);
+  color: var(--rojo-texto);
+}
+
+/* ---------- etiquetas (Badge) ---------- */
+.badge.badge-icono {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.badge.badge-icono svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+/* ---------- pestañas (Pestanas) ---------- */
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+  background: var(--sup2);
+}
+
+.pestanas > button {
+  height: var(--alto-campo-chico);
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radio-chico);
+  background: transparent;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: var(--fs-campo);
+  white-space: nowrap;
+}
+
+.pestanas > button:hover:not(:disabled, .activa) {
+  border-color: transparent;
+  background: var(--hover-fila);
+  box-shadow: none;
+}
+
+.pestanas > button.activa,
+.pestanas > button.activa:hover:not(:disabled) {
+  border-color: var(--acento);
+  background: var(--acento-suave);
+  color: var(--acento-claro);
+  font-weight: 600;
+}
+
+.pestanas.pestanas-chicas {
+  padding: 2px;
+}
+
+.pestanas.pestanas-chicas > button {
+  height: auto;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+}
+
+/* ---------- datos chicos (Datos chico) ---------- */
+.datos-chicos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+
+.dato-chico {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+  background: var(--sup2);
+}
+
+.dato-chico dt {
+  color: var(--texto-tenue);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: var(--espaciado-mayusculas);
+  text-transform: uppercase;
+}
+
+.dato-chico dd {
+  margin: 0;
+  color: var(--texto-fuerte);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- mensajes (Mensaje) ---------- */
+.mensaje {
+  margin: 0;
+}
+
+.mensaje-vacio {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  color: var(--texto-tenue);
+  text-align: center;
+}
+
+.mensaje-error {
+  padding: 12px 14px;
+  overflow: auto;
+  border-left: 3px solid var(--cartel-error-borde);
+  color: var(--cartel-error-texto);
+  white-space: pre-wrap;
+}
+
+.mensaje-cargando {
+  position: relative;
+  min-height: 120px;
+}
+
+/* ---------- modal ancho (formularios de varias columnas) ---------- */
+.modal.modal-ancho {
+  width: min(640px, 92vw);
+  max-width: none;
+}
+
+.modal.modal-ancho .modal-caja {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+/* ---------- confirmación en el lugar (BotonBorrar) ---------- */
+.confirmar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-chico);
+  white-space: nowrap;
+}
+
+/* ---------- texto largo (AreaTexto) ---------- */
+textarea.control {
+  height: auto;
+  min-height: 80px;
+  padding: 8px 12px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+/* ---------- etiquetas elegidas con ✕ (Badge onQuitar) ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.badge.badge-quitable {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.badge .badge-quitar {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+}
+
+.badge .badge-quitar svg {
+  width: 11px;
+  height: 11px;
+}
+
+.badge .badge-quitar:hover:not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in srgb, currentcolor 15%, transparent);
+  box-shadow: none;
+}
+
+/* ---------- formularios en fila (Admin, consola) ---------- */
+.admin-form {
+  align-items: flex-end;
+}
+
+.lat-barra .filtro {
+  flex: 1;
+  min-width: 0;
+}
+
+.esq-herramientas .esq-buscar {
+  flex: 1;
+  min-width: 0;
+}
+
+/* formulario dentro de un modal: un control debajo del otro */
+.modal-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+/* ---------- SelectorColor: círculos para elegir un color ---------- */
+.selector-color {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.selector-color-punto {
+  --tam: 24px;
+  width: var(--tam);
+  height: var(--tam);
+  min-width: 0;
+  padding: 0;
+  border: 2px solid var(--sup);
+  border-radius: 50%;
+  background: var(--punto);
+  box-shadow: 0 0 0 1px var(--borde);
+  transition: box-shadow var(--t-rapida), transform var(--t-rapida);
+}
+.selector-color-chico .selector-color-punto { --tam: 18px; }
+@media (hover: hover) {
+  .selector-color-punto:hover:not(:disabled) {
+    border-color: var(--sup);
+    background: var(--punto);
+    box-shadow: 0 0 0 1px var(--texto-suave);
+    transform: scale(1.1);
+  }
+}
+.selector-color-punto[aria-checked="true"],
+.selector-color-punto[aria-checked="true"]:hover:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--texto-fuerte);
+}
+.selector-color-punto:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sup), 0 0 0 4px var(--acento);
+}

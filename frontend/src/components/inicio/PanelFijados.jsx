@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import Boton from "../controles/Boton.jsx";
+import CampoTexto from "../controles/CampoTexto.jsx";
+import Casilla from "../controles/Casilla.jsx";
+import Icono from "../controles/Icono.jsx";
 import { createPortal } from "react-dom";
 import {
   buscarRepuestos,
@@ -110,32 +114,18 @@ function SelectorFijados({ fijados, onAlternar }) {
 
   return (
     <>
-      <button
+      <Boton
         ref={btn}
-        type="button"
-        className="fijados-btn"
+        chico
+        activo={abierto}
+        icono={<Icono nombre="mas" />}
         onClick={abierto ? cerrar : abrir}
         aria-expanded={abierto}
         aria-label="Agregar o quitar repuestos fijados"
         title="Agregar o quitar repuestos"
       >
-        <svg
-          className="fijados-btn-mas"
-          viewBox="0 0 10 10"
-          width="10"
-          height="10"
-          aria-hidden="true"
-        >
-          <path
-            d="M5 1.5v7M1.5 5h7"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            fill="none"
-          />
-        </svg>
         Fijar
-      </button>
+      </Boton>
       {abierto &&
         createPortal(
           <div
@@ -143,28 +133,26 @@ function SelectorFijados({ fijados, onAlternar }) {
             className="fijados-pop"
             style={{ top: pos.top, left: pos.left }}
           >
-            <input
-              type="search"
+            <CampoTexto
+              tipo="search"
               autoFocus
               placeholder="Buscar repuesto…"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
+              aria-label="Buscar repuesto"
+              valor={q}
+              onCambio={setQ}
             />
             <ul>
               {lista.map((r) => (
                 <li key={r.IDRepuesto}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={ids.has(r.IDRepuesto)}
-                      onChange={() =>
-                        onAlternar(r.IDRepuesto, ids.has(r.IDRepuesto))
-                      }
-                    />
-                    <span>
-                      {r.Codigo} · {r.Descripcion}
-                    </span>
-                  </label>
+                  <Casilla
+                    etiqueta={
+                      <span>
+                        {r.Codigo} · {r.Descripcion}
+                      </span>
+                    }
+                    marcado={ids.has(r.IDRepuesto)}
+                    onCambio={() => onAlternar(r.IDRepuesto, ids.has(r.IDRepuesto))}
+                  />
                 </li>
               ))}
               {!lista.length && (

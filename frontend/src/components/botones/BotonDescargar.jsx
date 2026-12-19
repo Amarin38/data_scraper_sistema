@@ -1,5 +1,13 @@
 import { useRef, useState } from "react";
 import { abrirStream } from "../../api/client.js";
+import Boton from "../controles/Boton.jsx";
+import Campo from "../controles/Campo.jsx";
+import CampoTexto from "../controles/CampoTexto.jsx";
+import Formulario from "../controles/Formulario.jsx";
+import Icono from "../controles/Icono.jsx";
+import Mensaje from "../controles/Mensaje.jsx";
+import Modal from "../controles/Modal.jsx";
+import Pestanas from "../controles/Pestanas.jsx";
 
 const FORMATOS = [
   {
@@ -17,8 +25,8 @@ const puedeElegirUbicacion =
   typeof window !== "undefined" && "showSaveFilePicker" in window;
 const mb = (n) => (n / 1048576).toFixed(0);
 
-export default function BotonDescargar({ ruta, nombre, filtros, orden }) {
-  const dialogo = useRef(null);
+export default function BotonDescargar({ ruta, nombre, filtros, orden, cuerpo }) {
+  const [abierto, setAbierto] = useState(false);
   const abortRef = useRef(null);
   const [nombreArchivo, setNombreArchivo] = useState("");
   const [formato, setFormato] = useState("xlsx");
@@ -32,9 +40,9 @@ export default function BotonDescargar({ ruta, nombre, filtros, orden }) {
     setNombreArchivo(`${nombre}_${fecha}`);
     setEstado({ cargando: false, error: "" });
     setProgreso(null);
-    dialogo.current.showModal();
+    setAbierto(true);
   };
-  const cerrar = () => dialogo.current.close();
+  const cerrar = () => setAbierto(false);
   const cancelar = () => {
     abortRef.current?.abort();
     cerrar();
@@ -66,7 +74,7 @@ export default function BotonDescargar({ ruta, nombre, filtros, orden }) {
         : null;
 
       // si el servidor rechaza (ej. Excel con más de 1.000.000 filas), falla acá, antes de bajar nada
-      const res = await abrirStream(ruta, params, ctrl.signal);
+      const res = await abrirStream(ruta, params, ctrl.signal, cuerpo);
       const total = Number(res.headers.get("X-Filas-Estimadas")) || null;
       const totalBytes = Number(res.headers.get("Content-Length")) || null;
       writable = handle ? await handle.createWritable() : null;
@@ -127,113 +135,85 @@ export default function BotonDescargar({ ruta, nombre, filtros, orden }) {
 
   return (
     <>
-      <button
-        className="btn-descargar"
+      <Boton
+        chico
+        clase="btn-descargar"
+        icono={<Icono nombre="descargar" />}
         onClick={abrir}
         disabled={!filtros}
         title="Descargar tabla (Excel, CSV o JSON)"
         aria-label="Descargar tabla"
       >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11" />
-        </svg>
         Descargar
-      </button>
+      </Boton>
 
-      <dialog
-        ref={dialogo}
-        className="modal"
-        onClick={(e) =>
-          e.target === dialogo.current && !estado.cargando && cancelar()
-        }
-        onClose={() => abortRef.current?.abort()}
-      >
-        <div className="modal-caja">
-          <h3>Descargar tabla</h3>
-          <p className="modal-sub">
-            Se exportan todas las filas que coinciden con los filtros actuales
-            {orden ? ", en el orden que estás viendo" : ""}.
-          </p>
-
-          <label className="modal-campo">
-            <span>Nombre del archivo</span>
-            <div className="modal-nombre">
-              <input
-                value={nombreArchivo}
-                disabled={estado.cargando}
-                onChange={(e) => setNombreArchivo(e.target.value)}
-                onKeyDown={(e) =>
-                  e.key === "Enter" && !estado.cargando && guardar()
-                }
-              />
-              <em>{fmt.ext}</em>
-            </div>
-          </label>
-
-          <div className="modal-campo">
-            <span>Formato</span>
-            <div className="modal-formatos">
-              {FORMATOS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  disabled={estado.cargando}
-                  className={f.id === formato ? "activo" : ""}
-                  onClick={() => setFormato(f.id)}
-                >
-                  {f.etiqueta}
-                  <small>{f.ext}</small>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {progreso ? (
-            <div className="modal-progreso">
-              <progress max={100} value={pct ?? undefined} />
-              <span>
-                {progreso.bytes === 0
-                  ? "Preparando el archivo en el servidor…"
-                  : `${mb(progreso.bytes)} MB${formato === "csv" ? ` · ${progreso.filas.toLocaleString("es-AR")} filas` : ""}${pct !== null ? ` (~${pct} %)` : ""}`}
-              </span>
-            </div>
-          ) : (
-            <p className="modal-ubicacion">
-              {puedeElegirUbicacion
-                ? "Al guardar vas a poder elegir la carpeta."
-                : "Este navegador guarda el archivo en Descargas. Con archivos muy grandes, usá Chrome o Edge."}
-            </p>
-          )}
-          {estado.error && <p className="modal-error">{estado.error}</p>}
-
-          <div className="modal-acciones">
-            <button type="button" onClick={cancelar}>
-              Cancelar
-            </button>
-            <button
-              type="button"
-              className="primario"
-              onClick={guardar}
+      {abierto && (
+        <Modal
+          titulo="Descargar tabla"
+          subtitulo={`Se exportan todas las filas que coinciden con los filtros actuales${orden ? ", en el orden que estás viendo" : ""}.`}
+          onCerrar={cancelar}
+          bloqueado={estado.cargando}
+        >
+          <Formulario className="modal-form" onEnviar={guardar}>
+            <CampoTexto
+              titulo="Nombre del archivo"
+              valor={nombreArchivo}
+              onCambio={setNombreArchivo}
               disabled={estado.cargando}
-            >
-              {estado.cargando
-                ? "Descargando…"
-                : puedeElegirUbicacion
-                  ? "Elegir carpeta y guardar"
-                  : "Descargar"}
-            </button>
-          </div>
-        </div>
-      </dialog>
+              pie={fmt.ext}
+              requerido
+            />
+
+            <Campo titulo="Formato" elemento="div">
+              <Pestanas
+                opciones={FORMATOS.map((f) => [
+                  f.id,
+                  <>
+                    {f.etiqueta} <small>{f.ext}</small>
+                  </>,
+                ])}
+                valor={formato}
+                onCambio={(id) => !estado.cargando && setFormato(id)}
+                etiqueta="Formato"
+              />
+            </Campo>
+
+            {progreso ? (
+              <div className="modal-progreso">
+                <progress max={100} value={pct ?? undefined} />
+                <span>
+                  {progreso.bytes === 0
+                    ? "Preparando el archivo en el servidor…"
+                    : `${mb(progreso.bytes)} MB${formato === "csv" ? ` · ${progreso.filas.toLocaleString("es-AR")} filas` : ""}${pct !== null ? ` (~${pct} %)` : ""}`}
+                </span>
+              </div>
+            ) : (
+              <p className="modal-ubicacion">
+                {puedeElegirUbicacion
+                  ? "Al guardar vas a poder elegir la carpeta."
+                  : "Este navegador guarda el archivo en Descargas. Con archivos muy grandes, usá Chrome o Edge."}
+              </p>
+            )}
+            {estado.error && <Mensaje tipo="error">{estado.error}</Mensaje>}
+
+            <div className="modal-acciones">
+              <Boton onClick={cancelar}>Cancelar</Boton>
+              <Boton
+                type="submit"
+                variante="principal"
+                icono={<Icono nombre="descargar" />}
+                disabled={estado.cargando}
+              >
+                {estado.cargando
+                  ? "Descargando…"
+                  : puedeElegirUbicacion
+                    ? "Elegir carpeta y guardar"
+                    : "Descargar"}
+              </Boton>
+            </div>
+          </Formulario>
+        </Modal>
+      )}
     </>
   );
 }

@@ -2,19 +2,113 @@ import { useState } from "react";
 import { patch, post } from "../../api/client.js";
 import { admin_usuarios_ep } from "../../constants.js";
 import { useAdminDatos } from "../../hooks/useAdminDatos.js";
+import BadgeActivo from "../controles/BadgeActivo.jsx";
+import Boton from "../controles/Boton.jsx";
+import CampoClave from "../controles/CampoClave.jsx";
+import CampoTexto from "../controles/CampoTexto.jsx";
+import Desplegable from "../controles/Desplegable.jsx";
+import Formulario from "../controles/Formulario.jsx";
+import Icono from "../controles/Icono.jsx";
+import Modal from "../controles/Modal.jsx";
+import TablaSimple from "../controles/TablaSimple.jsx";
+import Tarjeta from "../controles/Tarjeta.jsx";
 import { fecha } from "./formato.js";
-import Tarjeta from "./Tarjeta.jsx";
-import TablaSimple from "./TablaSimple.jsx";
 
-const ROLES = ["Owner", "Admin", "User"];
-const VACIO = { usuario: "", password: "", tipo: "User" };
+const VACIO = { usuario: "", password: "", tipo: "User", cabecera: "" };
+const USUARIO_VALIDO = /^[A-Za-z0-9_.-]+$/;
+const pares = (valores) => valores.map((v) => [v, v]);
+
+/** Alta de usuario en un modal (igual que el alta de los Maestros). */
+function NuevoUsuario({ roles, cabeceras, rolConCabecera, onCrear, onCancelar }) {
+  const [form, setForm] = useState(VACIO);
+  const [error, setError] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+  const poner = (campo) => (v) => setForm((f) => ({ ...f, [campo]: v }));
+
+  async function enviar() {
+    setGuardando(true);
+    setError(null);
+    try {
+      await onCrear({
+        ...form,
+        cabecera: form.tipo === rolConCabecera ? form.cabecera : null,
+      });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <Modal titulo="Nuevo usuario" onCerrar={onCancelar} clase="modal-ancho">
+      <Formulario onEnviar={enviar}>
+        <div className="maestros-grilla">
+          <CampoTexto
+            titulo="Usuario *"
+            clase="ancho"
+            valor={form.usuario}
+            onCambio={poner("usuario")}
+            requerido
+            minLargo={3}
+            maxLargo={50}
+            validar={(v) =>
+              USUARIO_VALIDO.test(v) ? null : "Solo letras, números, punto, guion y _"
+            }
+            autoComplete="off"
+          />
+          <CampoClave
+            titulo="Clave *"
+            valor={form.password}
+            onCambio={poner("password")}
+            requerido
+            minLargo={8}
+          />
+          <Desplegable
+            titulo="Rol"
+            valor={form.tipo}
+            onCambio={poner("tipo")}
+            opciones={roles}
+          />
+          {form.tipo === rolConCabecera && (
+            <Desplegable
+              titulo="Cabecera *"
+              clase="ancho"
+              valor={form.cabecera}
+              onCambio={poner("cabecera")}
+              opciones={cabeceras}
+              vacio="Elegir…"
+              requerido
+            />
+          )}
+        </div>
+        {error && <p className="modal-error">{error}</p>}
+        <div className="maestros-botones">
+          <Boton onClick={onCancelar}>Cancelar</Boton>
+          <Boton type="submit" variante="principal" disabled={guardando}>
+            Crear
+          </Boton>
+        </div>
+      </Formulario>
+    </Modal>
+  );
+}
 
 export default function PanelUsuarios() {
   const { datos, error, cargando, recargar } = useAdminDatos(admin_usuarios_ep);
-  const [form, setForm] = useState(VACIO);
+  const { datos: opciones, error: errorOpciones } = useAdminDatos(
+    `${admin_usuarios_ep}/opciones`,
+  );
+  const [creando, setCreando] = useState(false);
   const [aviso, setAviso] = useState(null);
   const [claveDe, setClaveDe] = useState(null); // id del usuario al que se le cambia la clave
   const [claveNueva, setClaveNueva] = useState("");
+  // id de la fila que se está pasando a Pañol: falta elegir la cabecera antes de guardar
+  const [pasandoAPanol, setPasandoAPanol] = useState(null);
+
+  const roles = pares(opciones?.roles ?? []);
+  const cabeceras = pares(opciones?.cabeceras ?? []);
+  const rolConCabecera = opciones?.rol_con_cabecera;
 
   async function ejecutar(promesa, mensaje) {
     try {
@@ -28,30 +122,40 @@ export default function PanelUsuarios() {
     }
   }
 
-  async function crear(e) {
-    e.preventDefault();
-    if (
-      await ejecutar(
-        post(admin_usuarios_ep, form),
-        `Usuario ${form.usuario} creado`,
-      )
-    ) {
-      setForm(VACIO);
-    }
+  // el error (usuario repetido, etc.) lo muestra el modal y lo deja abierto
+  async function crear(cuerpo) {
+    await post(admin_usuarios_ep, cuerpo);
+    setAviso(`Usuario ${cuerpo.usuario} creado`);
+    setCreando(false);
+    recargar();
   }
 
   const editar = (id, cuerpo, mensaje) =>
     ejecutar(patch(`${admin_usuarios_ep}/${id}`, cuerpo), mensaje);
 
-  async function cambiarClave(e, id) {
-    e.preventDefault();
-    if (
-      await editar(
-        id,
-        { password: claveNueva },
-        "Clave cambiada y sesiones cerradas",
-      )
-    ) {
+  function cambiarRol(u, tipo) {
+    // pasar a Pañol sin cabecera: se guarda recién cuando se elige la cabecera
+    if (tipo === rolConCabecera && !u.cabecera) {
+      setPasandoAPanol(u.id);
+      return;
+    }
+    setPasandoAPanol(null);
+    editar(u.id, { tipo }, `Rol de ${u.usuario} cambiado`);
+  }
+
+  function cambiarCabecera(u, cabecera) {
+    if (!cabecera) return;
+    const pasando = pasandoAPanol === u.id;
+    setPasandoAPanol(null);
+    editar(
+      u.id,
+      pasando ? { tipo: rolConCabecera, cabecera } : { cabecera },
+      `${u.usuario}: cabecera ${cabecera}`,
+    );
+  }
+
+  async function cambiarClave(id) {
+    if (await editar(id, { password: claveNueva }, "Clave cambiada y sesiones cerradas")) {
       setClaveDe(null);
       setClaveNueva("");
     }
@@ -61,44 +165,24 @@ export default function PanelUsuarios() {
     <Tarjeta
       titulo="Usuarios"
       estado={aviso}
-      error={error}
-      listo={!!datos}
+      error={error ?? errorOpciones}
+      listo={!!datos && !!opciones}
       cargando={cargando}
       onActualizar={recargar}
+      acciones={
+        <Boton
+          chico
+          variante="principal"
+          icono={<Icono nombre="mas" />}
+          disabled={!datos || !opciones}
+          onClick={() => setCreando(true)}
+        >
+          Crear usuario
+        </Boton>
+      }
     >
       {() => (
         <div className="admin-herr-col">
-          <form className="admin-form" onSubmit={crear}>
-            <input
-              value={form.usuario}
-              onChange={(e) => setForm({ ...form, usuario: e.target.value })}
-              placeholder="usuario"
-              minLength={3}
-              maxLength={50}
-              pattern="[A-Za-z0-9_.\-]+"
-              autoComplete="off"
-              required
-            />
-            <input
-              type="password"
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              placeholder="clave (mín. 8)"
-              minLength={8}
-              autoComplete="new-password"
-              required
-            />
-            <select
-              value={form.tipo}
-              onChange={(e) => setForm({ ...form, tipo: e.target.value })}
-            >
-              {ROLES.map((r) => (
-                <option key={r}>{r}</option>
-              ))}
-            </select>
-            <button type="submit">Crear usuario</button>
-          </form>
-
           <TablaSimple
             clave={(u) => u.id}
             filas={datos}
@@ -107,30 +191,32 @@ export default function PanelUsuarios() {
               {
                 titulo: "Rol",
                 render: (u) => (
-                  <select
-                    value={u.tipo}
-                    onChange={(e) =>
-                      editar(
-                        u.id,
-                        { tipo: e.target.value },
-                        `Rol de ${u.usuario} cambiado`,
-                      )
-                    }
-                  >
-                    {ROLES.map((r) => (
-                      <option key={r}>{r}</option>
-                    ))}
-                  </select>
+                  <Desplegable
+                    valor={pasandoAPanol === u.id ? rolConCabecera : u.tipo}
+                    onCambio={(v) => cambiarRol(u, v)}
+                    opciones={roles}
+                    aria-label={`Rol de ${u.usuario}`}
+                  />
                 ),
               },
               {
-                titulo: "Estado",
+                titulo: "Cabecera",
                 render: (u) =>
-                  u.activo ? (
-                    <span className="badge ok">Activo</span>
+                  u.tipo === rolConCabecera || pasandoAPanol === u.id ? (
+                    <Desplegable
+                      valor={u.cabecera ?? ""}
+                      onCambio={(v) => cambiarCabecera(u, v)}
+                      opciones={cabeceras}
+                      vacio="Elegir…"
+                      aria-label={`Cabecera de ${u.usuario}`}
+                    />
                   ) : (
-                    <span className="badge neutro">Inactivo</span>
+                    "—"
                   ),
+              },
+              {
+                titulo: "Estado",
+                render: (u) => <BadgeActivo activo={u.activo} />,
               },
               {
                 titulo: "Último login",
@@ -142,28 +228,26 @@ export default function PanelUsuarios() {
                 clase: "acciones",
                 render: (u) =>
                   claveDe === u.id ? (
-                    <form
-                      className="admin-inline"
-                      onSubmit={(e) => cambiarClave(e, u.id)}
-                    >
-                      <input
-                        type="password"
-                        value={claveNueva}
-                        onChange={(e) => setClaveNueva(e.target.value)}
-                        placeholder="nueva clave"
-                        minLength={8}
-                        autoComplete="new-password"
-                        required
+                    <Formulario className="admin-inline" onEnviar={() => cambiarClave(u.id)}>
+                      <CampoClave
+                        valor={claveNueva}
+                        onCambio={setClaveNueva}
+                        placeholder="Nueva clave"
+                        requerido
+                        minLargo={8}
                       />
-                      <button type="submit">Guardar</button>
-                      <button type="button" onClick={() => setClaveDe(null)}>
+                      <Boton chico type="submit" variante="principal">
+                        Guardar
+                      </Boton>
+                      <Boton chico onClick={() => setClaveDe(null)}>
                         Cancelar
-                      </button>
-                    </form>
+                      </Boton>
+                    </Formulario>
                   ) : (
                     <span className="admin-inline">
-                      <button
-                        type="button"
+                      <Boton
+                        chico
+                        variante={u.activo ? "peligro" : "normal"}
                         onClick={() =>
                           editar(
                             u.id,
@@ -173,12 +257,12 @@ export default function PanelUsuarios() {
                         }
                       >
                         {u.activo ? "Desactivar" : "Activar"}
-                      </button>
-                      <button type="button" onClick={() => setClaveDe(u.id)}>
+                      </Boton>
+                      <Boton chico onClick={() => setClaveDe(u.id)}>
                         Clave
-                      </button>
-                      <button
-                        type="button"
+                      </Boton>
+                      <Boton
+                        chico
                         onClick={() =>
                           editar(
                             u.id,
@@ -188,12 +272,22 @@ export default function PanelUsuarios() {
                         }
                       >
                         Cerrar sesiones
-                      </button>
+                      </Boton>
                     </span>
                   ),
               },
             ]}
           />
+
+          {creando && (
+            <NuevoUsuario
+              roles={roles}
+              cabeceras={cabeceras}
+              rolConCabecera={rolConCabecera}
+              onCrear={crear}
+              onCancelar={() => setCreando(false)}
+            />
+          )}
         </div>
       )}
     </Tarjeta>

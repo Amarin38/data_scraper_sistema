@@ -1,6 +1,7 @@
+/* eslint-disable react-refresh/only-export-components -- exporta componentes y la config de paneles (PANELES) */
 import { lazy, Suspense, useState } from "react";
-import SelectorPildoras from "../components/botones/SelectorPildoras.jsx";
-import SelectorVista from "../components/botones/SelectorVista.jsx";
+import Pestanas from "../components/controles/Pestanas.jsx";
+import SelectorVista from "../components/controles/SelectorVista.jsx";
 import ListaCompacta from "../components/inicio/ListaCompacta.jsx";
 import ListaGastoCabeceras from "../components/inicio/ListaGastoCabeceras.jsx";
 import PanelFijados from "../components/inicio/PanelFijados.jsx";
@@ -166,7 +167,8 @@ function PanelGastoCabeceras({
         <SelectorVista opciones={VISTAS_CAB} valor={vista} onCambio={onVista} />
       }
       acciones={
-        <SelectorPildoras
+        <Pestanas
+          chico
           opciones={PERIODOS_CAB}
           valor={sel}
           onCambio={setSel}

@@ -11,6 +11,7 @@ import pandas as pd
 from pandas.api.types import is_integer_dtype, is_numeric_dtype
 from sqlalchemy import (
     ColumnElement,
+    Integer,
     Select,
     and_,
     delete,
@@ -31,24 +32,30 @@ from shared.db.session import SessionLocal
 logger = logging.getLogger(__name__)
 TModel = TypeVar("TModel", bound=dbbase)
 
-_repos: dict[type, BaseRepository] = {}
-_refs: dict[FK, pd.DataFrame] = {}
+
+# ====================================================================== carga en paralelo
 
 
 @dataclass(frozen=True)
 class FK:
+    """Tabla de referencia y columnas por las que se cruza (ej. repuesto por Familia+Articulo)."""
+
     model: type
     claves: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class TareaCarga:
-    """Se le tiene que pasar un Repository, un partial
-    y un FK con el model y las claves"""
+    """Qué hacer con cada chunk: con qué repo cargarlo, cómo transformarlo y qué FKs resolver."""
 
     repo_cls: type[BaseRepository]
     transformar: Callable[[pd.DataFrame], pd.DataFrame]
     fks: tuple[FK, ...] = ()
+
+
+# Caches por proceso: cada worker arma su repo y lee cada tabla de referencia una sola vez.
+_repos: dict[type, BaseRepository] = {}
+_refs: dict[FK, pd.DataFrame] = {}
 
 
 class CargaParalela:
@@ -58,6 +65,7 @@ class CargaParalela:
         return _repos[cls]
 
     def procesar_chunk(self, df: pd.DataFrame, tarea: TareaCarga) -> tuple[int, int]:
+        """Transforma, resuelve FKs y carga un chunk. Devuelve (insertadas, descartadas)."""
         if isinstance(df, BloqueDBF):  # la conversión corre en el worker
             df = df.a_df()
         if df.empty:
@@ -71,7 +79,7 @@ class CargaParalela:
             df = tarea.transformar(df)
 
             for fk in tarea.fks:
-                if fk not in _refs:  # la tabla de referencia se lee una vez por worker
+                if fk not in _refs:
                     _refs[fk] = repo.leer_ref(session, fk.model, list(fk.claves))
                 antes = len(df)
                 df = repo.resolver_fk(
@@ -84,9 +92,9 @@ class CargaParalela:
                 )
                 descartadas += antes - len(df)
 
-            n = repo.load_df_copy(session, df)
+            insertadas = repo.load_df_copy(session, df)
             session.commit()
-        return n, descartadas
+        return insertadas, descartadas
 
     def cargar_en_paralelo(
         self, chunks: Iterable[pd.DataFrame], tarea: TareaCarga, n_workers: int = 2
@@ -96,8 +104,8 @@ class CargaParalela:
         _refs.clear()
 
         if n_workers <= 1:
-            res = [self.procesar_chunk(df, tarea) for df in chunks]
-            return sum(r[0] for r in res), sum(r[1] for r in res)
+            resultados = [self.procesar_chunk(df, tarea) for df in chunks]
+            return sum(r[0] for r in resultados), sum(r[1] for r in resultados)
 
         insertadas = descartadas = 0
         with ProcessPoolExecutor(max_workers=n_workers) as ex:
@@ -110,6 +118,9 @@ class CargaParalela:
         return insertadas, descartadas
 
 
+# ====================================================================== repositorio base
+
+
 class BaseRepository(Generic[TModel]):  # noqa: UP046
     model: type[TModel]
 
@@ -118,15 +129,23 @@ class BaseRepository(Generic[TModel]):  # noqa: UP046
         self.tabla = self.model.__table__
         self.pk = inspect(self.model).primary_key[0]
 
-    # ------------------------------------------------------------------ CRUD
+    # ------------------------------------------------------------------ lectura
 
     def get_by_id(self, db: Session, id_: int) -> TModel | None:
         return db.get(self.model, id_)
 
     def get_distinct_by_col(self, db, col):
         stmt = select(col).where(col.is_not(None)).distinct().order_by(col)
-
         return list(db.execute(stmt).scalars())
+
+    def listar_df(self, db, limit) -> pd.DataFrame:
+        objs = db.execute(select(self.model).limit(limit)).scalars().all()
+        cols = [c.key for c in inspect(self.model).column_attrs]
+        return pd.DataFrame(
+            [{c: self._unwrap(getattr(o, c)) for c in cols} for o in objs], columns=cols
+        )
+
+    # --------------------------------------------------------------- paginación
 
     def _paginar(
         self,
@@ -137,37 +156,41 @@ class BaseRepository(Generic[TModel]):  # noqa: UP046
         valor_col: tuple[str, ColumnElement[Any] | InstrumentedAttribute[Any]],
         cursor: tuple[int | None, str | None],
     ):
-        pk_key, pk_value = pk_col
-        valor_key, valor_value = valor_col
+        """Paginación por cursor, de mayor a menor `valor` (desempate por pk ascendente).
+
+        En Postgres, DESC pone los NULL primero: si el cursor quedó en un NULL,
+        la página siguiente sigue con los NULL restantes y después el resto.
+        """
+        pk_key, pk = pk_col
+        valor_key, valor = valor_col
         cursor_id, cursor_valor = cursor
 
-        stmt = stmt.order_by(valor_value.desc(), pk_value.asc())
+        stmt = stmt.order_by(valor.desc(), pk.asc())
 
-        if cursor_valor is not None and cursor_id is not None:
-            stmt = stmt.where(
-                or_(
-                    valor_value < cursor_valor,
-                    and_(
-                        valor_value == cursor_valor,
-                        pk_value > cursor_id,
-                    ),
+        if cursor_id is not None:
+            if cursor_valor is None:  # todavía en la zona de NULL
+                stmt = stmt.where(
+                    or_(and_(valor.is_(None), pk > cursor_id), valor.is_not(None))
                 )
-            )
+            else:
+                stmt = stmt.where(
+                    or_(
+                        valor < cursor_valor,
+                        and_(valor == cursor_valor, pk > cursor_id),
+                    )
+                )
 
         # pido uno de más para saber si hay página siguiente
         filas = db.execute(stmt.limit(limit + 1)).mappings().all()
         hay_mas = len(filas) > limit
-        filas: Any = [dict(r) for r in filas[:limit]]
+        items = [dict(f) for f in filas[:limit]]
 
         next_cursor = None
         if hay_mas:
-            ultima = filas[-1]
-            next_cursor = {
-                "valor": ultima[valor_key],
-                "id": ultima[pk_key],
-            }
+            ultima = items[-1]
+            next_cursor = {"valor": ultima[valor_key], "id": ultima[pk_key]}
 
-        return {"items": filas, "next_cursor": next_cursor}
+        return {"items": items, "next_cursor": next_cursor}
 
     def _paginar_offset(
         self,
@@ -178,34 +201,22 @@ class BaseRepository(Generic[TModel]):  # noqa: UP046
         order_cols,
         total_stmt=None,
     ):
+        """Paginación clásica: `page` empieza en 0."""
+        sin_orden = stmt.order_by(None)
         if total_stmt is None:
-            total_stmt = select(func.count()).select_from(
-                stmt.order_by(None).subquery()
-            )
+            total_stmt = select(func.count()).select_from(sin_orden.subquery())
 
         total = db.execute(total_stmt).scalar_one()
         filas = (
             db.execute(
-                stmt.order_by(None)
-                .order_by(*order_cols)
-                .limit(limit)
-                .offset(page * limit)
+                sin_orden.order_by(*order_cols).limit(limit).offset(page * limit)
             )
             .mappings()
             .all()
         )
+        return {"items": [dict(f) for f in filas], "total": total}
 
-        return {"items": [dict(r) for r in filas], "total": total}
-
-    def listar_df(self, db, limit) -> pd.DataFrame:
-        stmt: Select = select(self.model).limit(limit)
-        objs = db.execute(stmt).scalars().all()
-        cols = [c.key for c in inspect(self.model).mapper.column_attrs]
-
-        return pd.DataFrame(
-            [{c: self._unwrap(getattr(o, c)) for c in cols} for o in objs],
-            columns=cols,
-        )
+    # ---------------------------------------------------------------- escritura
 
     def add(self, db: Session, obj: TModel) -> TModel:
         db.add(obj)
@@ -216,57 +227,23 @@ class BaseRepository(Generic[TModel]):  # noqa: UP046
         """Borra una fila ya cargada en la sesión.
         - Respeta cascades y eventos ORM.
         - No conviene para borrado masivo.
-        - Más lento que el borrado crudo.
         """
         db.delete(obj)
 
     def delete_where(self, db: Session, *condiciones) -> int:
-        """DELETE directo, sin traer filas.
+        """DELETE directo, sin traer filas. Devuelve las filas afectadas.
         - No dispara cascades ni eventos ORM.
         - Para borrados masivos.
-        - Más rápido que el borrado por objeto.
-        - Devuelve filas afectadas.
         """
-        stmt = delete(self.model).where(*condiciones)
-        return db.execute(stmt).rowcount  # type: ignore
+        return db.execute(delete(self.model).where(*condiciones)).rowcount  # type: ignore
 
-    # --------------------------------------------------------- carga masiva
+    def recalcular(self, db: Session, stmt: Select) -> int:
+        """Reemplaza el contenido de la tabla por el resultado de `stmt`. No commitea."""
+        cols = [c.name for c in stmt.selected_columns]
+        db.execute(delete(self.model))
+        return db.execute(insert(self.tabla).from_select(cols, stmt)).rowcount  # type: ignore
 
-    def load_df_copy(
-        self, db: Session, df: pd.DataFrame, tabla: str | None = None
-    ) -> int:
-        """COPY FROM STDIN dentro de la transacción de la sesión. No commitea."""
-        self._validar(df)
-        df = df.copy()
-
-        dialect = db.get_bind().dialect
-        for col in df.columns:
-            tipo = self.tabla.c[col].type
-            proc = tipo.bind_processor(dialect)
-            if proc is not None:
-                df[col] = df[col].map(lambda v, p=proc: None if pd.isna(v) else p(v))
-            if "INT" in str(tipo).upper() and not is_integer_dtype(df[col].dtype):
-                df[col] = pd.to_numeric(df[col]).round(0).astype("Int64")
-
-        # Float32 -> Float64: astype(object) entrega float de Python,
-        # que psycopg adapta sin problema
-        for c in df.select_dtypes(include=["Float32", "float32"]).columns:
-            df[c] = df[c].astype("Float64")
-
-        # NaN/NA/NaT -> None por DataFrame (vectorizado), sin pd.isna por celda
-        obj = df.astype(object).where(df.notna(), None)
-
-        destino = tabla or self.table_name
-        cols = ", ".join(f'"{c}"' for c in df.columns)
-        dbapi_conn = db.connection().connection
-
-        with (
-            dbapi_conn.cursor() as cur,  # type: ignore
-            cur.copy(f'COPY "{destino}" ({cols}) FROM STDIN') as copy,
-        ):
-            for row in obj.itertuples(index=False, name=None):
-                copy.write_row(row)
-        return len(df)
+    # ------------------------------------------------------------ carga masiva
 
     def load_df(
         self,
@@ -279,7 +256,7 @@ class BaseRepository(Generic[TModel]):  # noqa: UP046
         """Carga un df según el modo:
 
         append    -> agrega filas (historial, ficha_stock).
-        overwrite -> TRUNCATE + carga. Solo para tablas sin hijos, o con cascade=True.
+        overwrite -> TRUNCATE + carga. Solo para tablas sin hijos.
         upsert    -> inserta las nuevas y actualiza las existentes por `claves`.
                      Preserva los IDs, así que es lo que va en tablas padre.
         """
@@ -291,30 +268,55 @@ class BaseRepository(Generic[TModel]):  # noqa: UP046
                         text(f'TRUNCATE TABLE "{self.table_name}" RESTART IDENTITY')
                     )
                     n = self.load_df_copy(db, df)
-
                 case ModoCargaEnum.APPEND:
                     n = self.load_df_copy(db, df)
-
                 case ModoCargaEnum.UPSERT:
                     if not claves:
                         raise ValueError("upsert necesita `claves`")
                     n = self._upsert(db, df, claves)
+                case _:
+                    raise ValueError(f"modo de carga desconocido: {modo!r}")
 
             if commit:
                 db.commit()
-
-            logger.debug(
-                "[%s] %s: %d filas en %.1fs",
-                self.table_name,
-                modo,
-                n,
-                time.perf_counter() - t0,
-            )
-
-            return n
         except Exception:
             db.rollback()
             raise
+
+        logger.debug(
+            "[%s] %s: %d filas en %.1fs",
+            self.table_name,
+            modo,
+            n,
+            time.perf_counter() - t0,
+        )
+        return n
+
+    def load_df_copy(
+        self, db: Session, df: pd.DataFrame, tabla: str | None = None
+    ) -> int:
+        """COPY FROM STDIN dentro de la transacción de la sesión. No commitea.
+
+        Con `tabla` (staging del upsert) alcanza con un subconjunto de columnas.
+        Si el df trae la PK autoincremental, después ajusta la secuencia.
+        """
+        destino = tabla or self.table_name
+        self._validar(df, parcial=tabla is not None)
+        filas = self._preparar_para_copy(db, df)
+
+        cols = ", ".join(f'"{c}"' for c in df.columns)
+        dbapi_conn = db.connection().connection
+        with (
+            dbapi_conn.cursor() as cur,  # type: ignore
+            cur.copy(f'COPY "{destino}" ({cols}) FROM STDIN') as copy,
+        ):
+            for fila in filas.itertuples(index=False, name=None):
+                copy.write_row(fila)
+
+        autoinc = self.tabla.autoincrement_column
+        if tabla is None and autoinc is not None and autoinc.name in df.columns:
+            self._ajustar_secuencia(db, autoinc.name)
+        return len(df)
 
     def load_df_chunks(
         self,
@@ -327,32 +329,28 @@ class BaseRepository(Generic[TModel]):  # noqa: UP046
         etiqueta: str = "",  # sin uso: el nombre de la cabecera sale en el encabezado
     ):
         t0 = time.perf_counter()
-
-        tarea = TareaCarga(
-            repo_cls=type(self),
-            transformar=transf_df,
-            fks=fks,
-        )
-
+        tarea = TareaCarga(repo_cls=type(self), transformar=transf_df, fks=fks)
         chunks = _chunks_de(rutas, chunk_size, df_cols, crudo=True)
+
         insertadas, descartadas = CargaParalela().cargar_en_paralelo(
             chunks, tarea, n_workers
         )
+
         logger.info(
             "  ✔ %s insertadas · %s descartadas (sin FK) · %.0fs",
             f"{insertadas:,}".replace(",", "."),
             f"{descartadas:,}".replace(",", "."),
             time.perf_counter() - t0,
         )
-
         return insertadas, descartadas
 
-    # ------------------------------------------------------------------ FKs
+    # --------------------------------------------------------------------- FKs
 
     def leer_ref(self, db: Session, model, claves: list[str]) -> pd.DataFrame:
+        """PK + claves de la tabla de referencia, leídas dentro de la transacción de la sesión."""
         pk = self._pk_simple(model)
         cols = [model.__table__.c[c] for c in [pk, *claves]]
-        return pd.read_sql(select(*cols), db.bind)  # type: ignore
+        return pd.read_sql(select(*cols), db.connection())
 
     def resolver_fk(
         self,
@@ -364,22 +362,32 @@ class BaseRepository(Generic[TModel]):  # noqa: UP046
         df_ref: pd.DataFrame | None = None,
         avisar: bool = True,
     ) -> pd.DataFrame:
-        pk = self._pk_simple(model_to_merge)
+        """Reemplaza las `claves` del df por la PK de `model_to_merge` (ej. Familia+Articulo → IDRepuesto).
 
-        if df_ref is None:
-            df_ref = self.leer_ref(db, model_to_merge, claves_to_merge)
-        else:
-            df_ref = df_ref.copy()  # no modificar el cache del llamador
+        Con descartar=True se van las filas sin coincidencia. No modifica los df recibidos.
+        """
+        pk = self._pk_simple(model_to_merge)
+        df_ref = (
+            self.leer_ref(db, model_to_merge, claves_to_merge)
+            if df_ref is None
+            else df_ref.copy()
+        )
+        df_main = df_main.copy()
 
         for c in claves_to_merge:
             df_main[c], df_ref[c] = self._normalizar_merge(df_main[c], df_ref[c])
 
+        repetidas = int(df_ref.duplicated(subset=claves_to_merge).sum())
+        if repetidas:
+            raise ValueError(
+                f"{model_to_merge.__tablename__}: {repetidas} claves repetidas en "
+                f"{claves_to_merge}; el cruce duplicaría filas"
+            )
+
         df = df_main.merge(df_ref, on=claves_to_merge, how="left")
 
-        faltantes = df[pk].isna().sum()
+        faltantes = int(df[pk].isna().sum())
         if faltantes:
-            # top = df.loc[df[pk].isna(), claves_to_merge].value_counts().head(10)
-            # logger.warning("claves más frecuentes sin repuesto:\n%s", top.to_string())
             if avisar:
                 logger.warning(
                     "%d filas sin %s para %s",
@@ -393,12 +401,7 @@ class BaseRepository(Generic[TModel]):  # noqa: UP046
         df[pk] = df[pk].astype("Int64")
         return df.drop(columns=claves_to_merge)
 
-    def recalcular(self, db: Session, stmt: Select) -> int:
-        cols = [c.name for c in stmt.selected_columns]
-        db.execute(delete(self.model))
-        return db.execute(insert(self.tabla).from_select(cols, stmt)).rowcount  # type: ignore
-
-    # -------------------------------------------------------------- helpers
+    # ----------------------------------------------------------------- helpers
 
     def _pk_simple(self, model) -> str:
         pks = inspect(model).primary_key
@@ -406,36 +409,114 @@ class BaseRepository(Generic[TModel]):  # noqa: UP046
             raise ValueError(f"{model.__tablename__} no tiene PK simple")
         return pks[0].name
 
-    def _validar(self, df: pd.DataFrame) -> None:
-        esperadas = {c.name for c in self.tabla.columns if not c.primary_key}
+    def _validar(self, df: pd.DataFrame, parcial: bool = False) -> None:
+        """Columnas del df contra la tabla.
+
+        - Nunca puede sobrar una columna.
+        - Salvo en modo parcial, tienen que estar todas menos la PK autoincremental
+          y las que tienen server_default (esas las completa la base).
+        - Las obligatorias que vienen no pueden tener nulos (COPY no aplica defaults a un NULL explícito).
+        """
         actuales = set(df.columns)
-        if esperadas != actuales:
+        sobran = actuales - set(self.tabla.c.keys())
+
+        faltan: set[str] = set()
+        if not parcial:
+            autoinc = self.tabla.autoincrement_column
+            opcionales = {
+                c.name for c in self.tabla.columns if c.server_default is not None
+            }
+            if autoinc is not None:
+                opcionales.add(autoinc.name)
+            faltan = {c.name for c in self.tabla.columns} - opcionales - actuales
+
+        if faltan or sobran:
             raise ValueError(
-                f"faltan: {esperadas - actuales} | sobran: {actuales - esperadas}"
+                f"[{self.table_name}] faltan: {faltan or '-'} | sobran: {sobran or '-'}"
             )
 
         obligatorias = [
-            c.name for c in self.tabla.columns if not c.nullable and not c.primary_key
+            c.name for c in self.tabla.columns if not c.nullable and c.name in actuales
         ]
         nulos = df[obligatorias].isna().sum()
         if nulos.any():
-            raise ValueError(f"nulos en obligatorias:\n{nulos[nulos > 0]}")
+            raise ValueError(
+                f"[{self.table_name}] nulos en obligatorias:\n{nulos[nulos > 0]}"
+            )
+
+    def _preparar_para_copy(self, db: Session, df: pd.DataFrame) -> pd.DataFrame:
+        """Convierte los valores a lo que espera COPY: enums a su valor, enteros a Int64, NA a None."""
+        df = df.copy()
+        dialect = db.get_bind().dialect
+
+        for col in df.columns:
+            tipo = self.tabla.c[col].type
+            proc = tipo.bind_processor(dialect)
+            if proc is not None:
+                df[col] = df[col].map(lambda v, p=proc: None if pd.isna(v) else p(v))
+            if self._es_entero(tipo) and not is_integer_dtype(df[col].dtype):
+                df[col] = self._a_entero(df[col], col)
+
+        # Float32 -> Float64: astype(object) entrega float de Python, que psycopg adapta sin problema
+        for c in df.select_dtypes(include=["Float32", "float32"]).columns:
+            df[c] = df[c].astype("Float64")
+
+        # NaN/NA/NaT -> None por DataFrame (vectorizado)
+        return df.astype(object).where(df.notna(), None)
+
+    @staticmethod
+    def _es_entero(tipo) -> bool:
+        return isinstance(
+            getattr(tipo, "impl", tipo), Integer
+        )  # incluye SmallInteger y BigInteger
+
+    def _a_entero(self, serie: pd.Series, col: str) -> pd.Series:
+        numeros = pd.to_numeric(serie)
+        con_decimales = int(((numeros % 1) != 0).fillna(False).sum())
+        if con_decimales:
+            logger.warning(
+                "[%s] %s: %d valores con decimales redondeados a entero",
+                self.table_name,
+                col,
+                con_decimales,
+            )
+        return numeros.round(0).astype("Int64")
+
+    def _ajustar_secuencia(self, db: Session, columna: str) -> None:
+        """Después de cargar IDs explícitos, deja la secuencia en max(ID)+1."""
+        db.execute(
+            text(
+                f'SELECT setval(s, (SELECT COALESCE(MAX("{columna}"), 0) FROM "{self.table_name}") + 1, false) '
+                "FROM pg_get_serial_sequence(:tabla, :columna) AS s WHERE s IS NOT NULL"
+            ),
+            {"tabla": f'"{self.table_name}"', "columna": columna},
+        )
 
     def _normalizar_merge(self, s1: pd.Series, s2: pd.Series):
+        """Deja las dos series del mismo tipo para que el merge coincida (enums por su valor)."""
         if s1.dtype == object:
-            s1 = s1.map(lambda v: v.value if hasattr(v, "value") else v)
+            s1 = s1.map(self._unwrap)
         if s2.dtype == object:
-            s2 = s2.map(lambda v: v.value if hasattr(v, "value") else v)
+            s2 = s2.map(self._unwrap)
         if is_numeric_dtype(s1) and is_numeric_dtype(s2):
             return s1.astype("Int64"), s2.astype("Int64")
         return s1.astype("string"), s2.astype("string")
 
     def _upsert(self, db: Session, df: pd.DataFrame, claves: list[str]) -> int:
-        cols = [f'"{c}"' for c in df.columns]
-        lista = ", ".join(cols)
+        """Staging temporal + INSERT ... ON CONFLICT. Solo toca las columnas que trae el df."""
+        faltan_claves = set(claves) - set(df.columns)
+        if faltan_claves:
+            raise ValueError(
+                f"[{self.table_name}] el df no trae las claves {faltan_claves}"
+            )
+
+        lista = ", ".join(f'"{c}"' for c in df.columns)
+        k = ", ".join(f'"{c}"' for c in claves)
         stg = f"stg_{self.table_name}"
 
-        # staging sin constraints ni defaults: solo los tipos de las columnas del df
+        # staging sin constraints ni defaults: solo los tipos de las columnas del df.
+        # DROP previo: permite dos upserts de la misma tabla en una transacción.
+        db.execute(text(f'DROP TABLE IF EXISTS pg_temp."{stg}"'))
         db.execute(
             text(
                 f'CREATE TEMP TABLE "{stg}" ON COMMIT DROP AS '
@@ -444,7 +525,6 @@ class BaseRepository(Generic[TModel]):  # noqa: UP046
         )
         self.load_df_copy(db, df, tabla=stg)
 
-        k = ", ".join(f'"{c}"' for c in claves)
         updates = [f'"{c}" = EXCLUDED."{c}"' for c in df.columns if c not in claves]
         accion = f"DO UPDATE SET {', '.join(updates)}" if updates else "DO NOTHING"
 
@@ -457,5 +537,6 @@ class BaseRepository(Generic[TModel]):  # noqa: UP046
         )
         return res.rowcount  # type: ignore
 
-    def _unwrap(self, v):
+    @staticmethod
+    def _unwrap(v):
         return v.value if isinstance(v, Enum) else v

@@ -9,11 +9,12 @@
 
 /* ---------- login: caja ---------- */
 .login-caja {
-  width: min(360px, 100%);
+  width: min(380px, 100%);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 28px 26px 24px;
+  padding: 28px 28px 26px;
   background: var(--sup);
   border: 1px solid var(--borde);
   border-radius: var(--radio-caja);
@@ -21,39 +22,49 @@
   animation: subir var(--t-entrada) var(--curva) both;
 }
 
-.login-caja h1 {
-  margin: 0 0 4px;
-  font-size: 1.2rem;
+/* encabezado: logo + nombre + bajada */
+.login-cab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.login-logo {
+  width: var(--login-logo);
+  height: var(--login-logo);
+  flex: none;
+}
+.login-cab h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
   color: var(--texto-fuerte);
 }
-
-/* ---------- login: campos ---------- */
-.login-caja input {
-  font: inherit;
-  height: var(--alto-campo-grande);
-  box-sizing: border-box;
-  padding: 0 12px;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-medio);
-  background: var(--sup2);
-  color: var(--texto-campo);
-}
-.login-caja input:focus {
-  background: var(--sup);
-  border-color: var(--acento);
-  outline: none;
-  box-shadow: 0 0 0 3px var(--acento-anillo);
+.login-cab p {
+  margin: 2px 0 0;
+  font-size: var(--fs-chico);
+  color: var(--texto-suave);
 }
 
-/* ---------- login: botón enviar ---------- */
-.login-enviar {
-  height: var(--alto-campo-grande);
-  background: var(--acento);
-  border-color: var(--acento);
-  color: var(--texto-sobre-acento);
-  font-weight: 600;
+/* campos uno debajo del otro: en columna no se estiran a lo alto. La barra de filtros les da
+   flex-basis de 180 px con .filtro:has(input[type="text"]) (0,2,1): la doble clase le gana */
+.login-caja .filtro.filtro.filtro { flex: none; }
+
+/* un poco más altos que en la barra de filtros */
+.login-caja .control,
+.login-caja .control-caja,
+.login-caja .login-enviar { height: var(--alto-campo-grande); }
+
+/* el error va debajo del campo, en el flujo: no tapa el título del siguiente */
+.login-caja .campo-error {
+  position: static;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  text-align: left;
 }
-.login-enviar:hover:not(:disabled) {
-  background: var(--acento-fuerte);
-  border-color: var(--acento-fuerte);
-}
+
+.login-caja .campo-pie { color: var(--cartel-error-texto); text-align: left; }   /* Bloq Mayús */
+
+.login-enviar { width: 100%; margin-top: 4px; }

@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from shared.core.enums import CabecerasGarantiaEnum, SeccionEnum, TipoUsuarioLoginEnum
+
 Rol = Literal["Owner", "Admin", "User"]
 
 
@@ -154,6 +156,7 @@ class UsuarioAdminOut(BaseModel):
     id: int
     usuario: str
     tipo: str
+    cabecera: str | None
     activo: bool
     ultimo_login: date | None
 
@@ -161,7 +164,8 @@ class UsuarioAdminOut(BaseModel):
 class UsuarioNuevoIn(BaseModel):
     usuario: str = Field(min_length=3, max_length=50, pattern=r"^[a-z0-9_.-]+$")
     password: str = Field(min_length=8, max_length=128)
-    tipo: Rol = "User"
+    tipo: TipoUsuarioLoginEnum = TipoUsuarioLoginEnum.USER
+    cabecera: CabecerasGarantiaEnum | None = None  # obligatoria para Panol
 
     @field_validator("usuario", mode="before")
     @classmethod
@@ -170,10 +174,19 @@ class UsuarioNuevoIn(BaseModel):
 
 
 class UsuarioEditarIn(BaseModel):
-    tipo: Rol | None = None
+    tipo: TipoUsuarioLoginEnum | None = None
+    cabecera: CabecerasGarantiaEnum | None = (
+        None  # mandar null la borra; no mandarla, no la toca
+    )
     activo: bool | None = None
     password: str | None = Field(default=None, min_length=8, max_length=128)
     cerrar_sesiones: bool = False
+
+
+class OpcionesUsuarioOut(BaseModel):
+    roles: list[str]
+    cabeceras: list[str]
+    rol_con_cabecera: str  # el único rol que necesita cabecera
 
 
 # ---------- imágenes de repuestos ----------
@@ -207,3 +220,19 @@ class CopiaOut(BaseModel):
     fin: str | None
     mensaje: str | None
     dump: str | None
+
+
+# ---------- permisos ----------
+class SeccionOut(BaseModel):
+    id: str
+    nombre: str
+
+
+class PermisosOut(BaseModel):
+    secciones: list[SeccionOut]
+    roles: list[str]  # sin Owner: ve todo siempre
+    permisos: dict[str, list[str]]  # rol -> secciones
+
+
+class PermisosIn(BaseModel):
+    permisos: dict[TipoUsuarioLoginEnum, list[SeccionEnum]]

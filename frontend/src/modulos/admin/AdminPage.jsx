@@ -1,18 +1,21 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { get } from "../../api/client.js";
-import { useAuth } from "../../auth/AuthContext.jsx"; // ← tu import actual
+import { useAuth } from "../../auth/AuthContext.jsx";
 import { esOwner } from "../../auth/esOwner.js";
 import ConsolaSql from "../../components/admin/ConsolaSql.jsx";
+import Badge from "../../components/controles/Badge.jsx";
+import Mensaje from "../../components/controles/Mensaje.jsx";
+import Pestanas from "../../components/controles/Pestanas.jsx";
 import { admin_base_ep } from "../../constants.js";
 
 // cada herramienta se descarga y se monta la primera vez que se abre; después queda oculta
 const PANELES = {
   salud: lazy(() => import("../../components/admin/PanelSalud.jsx")),
   carga: lazy(() => import("../../components/admin/PanelCargaCopia.jsx")),
-  calidad: lazy(
-    () => import("../../components/admin/PanelUsuariosCalidadImagenes.jsx"),
-  ),
+  calidad: lazy(() => import("../../components/admin/PanelCalidadImagenes.jsx")),
+  usuarios: lazy(() => import("../../components/admin/PanelUsuarios.jsx")),
+  permisos: lazy(() => import("../../components/admin/PanelPermisos.jsx")),
 };
 
 const PESTANAS = [
@@ -20,7 +23,9 @@ const PESTANAS = [
   ["der", "DER"],
   ["salud", "Salud"],
   ["carga", "Carga y copia"],
-  ["calidad", "Calidad, usuarios e imágenes"],
+  ["calidad", "Calidad e imágenes"],
+  ["usuarios", "Usuarios"],
+  ["permisos", "Permisos"],
 ];
 
 function Admin() {
@@ -59,23 +64,13 @@ function Admin() {
     <div className="pagina">
       <div className="filtros admin-barra">
         <div className="admin-grupo">
-          <span className={`badge ${esProd ? "aviso" : "neutro"}`}>
-            Base: {base ?? "…"}
-          </span>
-          <div className="admin-vistas" role="tablist">
-            {PESTANAS.map(([clave, titulo]) => (
-              <button
-                key={clave}
-                type="button"
-                role="tab"
-                aria-selected={vista === clave}
-                className={vista === clave ? "activa" : ""}
-                onClick={() => abrir(clave)}
-              >
-                {titulo}
-              </button>
-            ))}
-          </div>
+          <Badge tono={esProd ? "aviso" : "neutro"}>Base: {base ?? "…"}</Badge>
+          <Pestanas
+            opciones={PESTANAS}
+            valor={vista}
+            onCambio={abrir}
+            etiqueta="Herramientas"
+          />
         </div>
       </div>
 
@@ -89,7 +84,7 @@ function Admin() {
               className="contenido admin-cuerpo admin-simple"
               hidden={vista !== clave}
             >
-              <Suspense fallback={<p className="admin-vacio">Cargando…</p>}>
+              <Suspense fallback={<Mensaje tipo="cargando" />}>
                 <Panel onVer={verEnConsola} />
               </Suspense>
             </div>

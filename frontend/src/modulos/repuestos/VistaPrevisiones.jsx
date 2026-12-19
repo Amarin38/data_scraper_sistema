@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import SelectorPildoras from "../../components/botones/SelectorPildoras.jsx";
-import CampoFecha from "../../components/external/CampoFecha.jsx";
+import CampoFecha from "../../components/controles/CampoFecha.jsx";
 import Grafico from "../../components/grafico/Grafico.jsx";
-import Kpis from "../../components/grafico/Kpis.jsx";
-import Spinner from "../../components/loading/Spinner.jsx";
+import Datos from "../../components/controles/Datos.jsx";
+import Mensaje from "../../components/controles/Mensaje.jsx";
+import Pestanas from "../../components/controles/Pestanas.jsx";
 import { fmt_numero, inicio_ep } from "../../constants.js";
 import { useMediaQuery } from "../../hooks/useMediaQuery.js";
 import { useTemaOscuro } from "../../hooks/useTemaOscuro.js";
@@ -466,30 +466,19 @@ export default function VistaPrevisiones({
   }, [datos]);
   return (
     <>
-      <Kpis
+      <Datos
         items={kpis}
-        className={`kpis-horizontes${avisos.length ? " compacto" : ""}`}
+        clase={`kpis-horizontes${avisos.length ? " compacto" : ""}`}
       />
 
-      <div className={`kpis kpis-stock${avisos.length ? " compacto" : ""}`}>
-        <div className={`kpi${stockKpi.tono ? ` ${stockKpi.tono}` : ""}`}>
-          <span className="kpi-titulo">Stock actual</span>
-          <span className="kpi-valor">{stockKpi.valor}</span>
-          <span className="kpi-detalle">{stockKpi.detalle}</span>
-        </div>
-
-        <div className={`kpi${agotaKpi.tono ? ` ${agotaKpi.tono}` : ""}`}>
-          <span className="kpi-titulo">Se agota</span>
-          <span className="kpi-valor">{agotaKpi.valor}</span>
-          <span className="kpi-detalle">{agotaKpi.detalle}</span>
-        </div>
-
-        <div className="kpi">
-          <span className="kpi-titulo">{consumoKpi.titulo}</span>
-          <span className="kpi-valor">{consumoKpi.valor}</span>
-          <span className="kpi-detalle">{consumoKpi.detalle}</span>
-        </div>
-      </div>
+      <Datos
+        clase={`kpis-stock${avisos.length ? " compacto" : ""}`}
+        items={[
+          { titulo: "Stock actual", ...stockKpi },
+          { titulo: "Se agota", ...agotaKpi },
+          consumoKpi,
+        ]}
+      />
 
       {onFechas && (
         <details
@@ -537,7 +526,8 @@ export default function VistaPrevisiones({
       <div className="grafico-card">
         {opciones.length > 1 && (
           <div className="previsiones-modo">
-            <SelectorPildoras
+            <Pestanas
+              chico
               opciones={opciones}
               valor={modo}
               onCambio={setVista}
@@ -550,9 +540,12 @@ export default function VistaPrevisiones({
             est ? (
               <GrillaEstacionalidad datos={est} />
             ) : (
-              <p className="vacio-grafico">
-                {errorEst ? "No se pudo cargar la estacionalidad" : <Spinner />}
-              </p>
+              <Mensaje
+                tipo={errorEst ? "error" : "cargando"}
+                clase="vacio-grafico"
+              >
+                No se pudo cargar la estacionalidad
+              </Mensaje>
             )
           ) : (
             <Grafico option={option} alto="100%" />

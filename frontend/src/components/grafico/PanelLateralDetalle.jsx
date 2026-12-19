@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { fechaHoy } from "../../constants.js";
 import { useFlechasPestanas } from "../../hooks/useFlechasPestanas.js";
-import EstadoCarga from "../loading/EstadoCarga.jsx";
-import Pestana from "./Pestana.jsx";
+import Boton from "../controles/Boton.jsx";
+import EstadoCarga from "../controles/EstadoCarga.jsx";
+import Icono from "../controles/Icono.jsx";
+import Pestanas from "../controles/Pestanas.jsx";
 
 export default function PanelLateralDetalle({
   vistas,
@@ -75,20 +77,24 @@ export default function PanelLateralDetalle({
   return (
     <div className="panel-detalle">
       <div className="panel-tabs-marco" ref={marco}>
-        <Pestana
-          items={pestanas}
-          activa={vista}
-          onCambiar={setVista}
-          clase="panel-tab"
-        >
-          <button
-            className="panel-tab cerrar"
-            onClick={onCerrar}
+        <nav className="panel-tabs">
+          <Pestanas
+            chico
+            opciones={pestanas.map((p) => [p, p])}
+            valor={vista}
+            onCambio={setVista}
+            etiqueta="Vistas del repuesto"
+          />
+          <Boton
+            chico
+            variante="sutil"
+            clase="panel-cerrar"
+            icono={<Icono nombre="cerrar" />}
             aria-label="Cerrar"
-          >
-            ✕
-          </button>
-        </Pestana>
+            title="Cerrar"
+            onClick={onCerrar}
+          />
+        </nav>
         {flechas.izq && (
           <button
             className="panel-flecha izq"

@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Select, case, distinct, func, literal, or_, select
+from sqlalchemy import Select, case, func, literal, or_, select
 
 from shared.core.constants import desde_36, hoy_mes
 from shared.core.enums import CabecerasEnum

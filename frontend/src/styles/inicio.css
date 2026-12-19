@@ -45,19 +45,6 @@
 /* ---------- modo edición: agregar y quitar paneles ---------- */
 .inicio-titulo { display: flex; align-items: center; gap: 10px; }
 
-.inicio-editar {
-  font: inherit; font-size: 0.75rem; padding: 3px 10px; border-radius: var(--radio-medio);
-  border: 1px solid var(--btn-suave-borde); background: transparent; color: var(--btn-suave-texto); cursor: var(--cur-pointer);
-  transition: background var(--t-rapida), color var(--t-rapida), border-color var(--t-rapida);
-}
-.inicio-editar:hover { background: var(--btn-suave-hover-fondo); color: var(--btn-suave-hover-texto); }
-.inicio-editar.activo,
-.inicio-editar.activo:hover {
-  background: var(--acento);
-  border-color: var(--acento);
-  color: var(--texto-sobre-acento);
-}
-
 /* bandeja para agregar paneles: misma superficie que las tarjetas */
 .inicio-edicion {
   margin: 0 0 18px;
@@ -85,7 +72,6 @@
   overflow-x: auto;
   padding: 2px 2px 6px;
 }
-.inicio-edicion-vacio { margin: 0; font-size: 0.78rem; color: var(--texto-suave); }
 
 /* cada opción: vista previa + nombre + descripción */
 .inicio-agregar {
@@ -214,12 +200,6 @@
 .celda-quitar svg { width: 11px; height: 11px; flex: none; }
 .celda-quitar:hover { background: var(--rojo-suave); border-color: var(--rojo-borde); color: var(--rojo-texto); }
 .celda-quitar:focus-visible { outline: 2px solid var(--rojo-texto); outline-offset: 2px; }
-
-.inicio-reset {
-  font: inherit; font-size: 0.78rem; padding: 4px 10px; border-radius: var(--radio-medio);
-  border: 1px solid var(--btn-suave-borde); background: transparent; color: var(--btn-suave-texto); cursor: var(--cur-pointer);
-}
-.inicio-reset:hover { background: var(--btn-suave-hover-fondo); color: var(--btn-suave-hover-texto); }
 
 .inicio-cabecera h1 {
   margin: 0;
@@ -510,16 +490,6 @@
 }
 
 .tarjeta-acciones { margin: 6px 0 4px; }
-.selector-pildoras { display: flex; flex-wrap: wrap; gap: 6px; }
-.selector-pildoras button {
-  font: inherit; font-size: 0.78rem; padding: 3px 10px; border-radius: var(--radio-pildora);
-  border: 1px solid var(--btn-suave-borde); background: transparent; color: var(--btn-suave-texto); cursor: var(--cur-pointer);
-}
-.selector-pildoras button.activo {
-  background: var(--acento);
-  border-color: var(--acento);
-  color: var(--texto-sobre-acento);
-}
 .lista-compacta { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .lista-compacta li {
   display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 8px;
@@ -583,23 +553,6 @@
   .inicio-drawer .divisor { display: none; }   /* ancho fijo, sin arrastre */
 }
 
-
-.fijados-btn{
-  height:28px; padding:0 13px 0 10px;
-  display:inline-flex; align-items:center; gap:6px;
-  font-size:12px; font-weight:600; line-height:1; cursor: var(--cur-pointer);
-  color:var(--acento);
-  background:color-mix(in srgb, var(--acento) 8%, transparent);
-  border:1px solid color-mix(in srgb, var(--acento) 35%, transparent);
-  border-radius:var(--radio-pildora);
-  transition:background var(--t-rapida), border-color var(--t-rapida), transform var(--t-rapida);
-}
-.fijados-btn-mas{ flex:none; }
-.fijados-btn:hover{
-  background:color-mix(in srgb, var(--acento) 16%, transparent);
-  border-color:var(--acento);
-}
-
 .fijados-pop {
   position: fixed;
   z-index: 1000;
@@ -611,21 +564,6 @@
   color: var(--pop-texto);
   border: 1px solid var(--pop-borde);
   box-shadow: var(--sombra-pop);
-}
-.fijados-pop > input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  border-radius: var(--radio-medio);
-  outline: none;
-}
-.fijados-pop > input:focus {
-  border-color: var(--acento);
-  box-shadow: 0 0 0 3px var(--acento-anillo-fuerte);
 }
 .fijados-pop ul {
   list-style: none;
@@ -650,9 +588,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.fijados-pop input[type="checkbox"] {
-  accent-color: var(--verde);
-}
 .fijados-vacio {
   opacity: 0.6;
   padding: 6px 8px;
@@ -662,10 +597,6 @@
   display: block;
   padding-right: 88px; /* que el título largo no pise el botón */
 }
-
-.fijados-btn:active{ transform:scale(.94); }
-.fijados-btn:focus-visible{ outline:2px solid var(--acento); outline-offset:2px; }
-.fijados-btn[aria-expanded="true"]{ background:var(--acento); color:var(--texto-sobre-acento); }
 
 
 .gasto-cab-lista { list-style: none; margin: 0; padding: 0; }

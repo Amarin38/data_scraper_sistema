@@ -2,9 +2,13 @@ import { useRef, useState } from "react";
 import { subir } from "../../api/client.js";
 import { admin_imagenes_ep } from "../../constants.js";
 import { useAdminDatos } from "../../hooks/useAdminDatos.js";
+import Boton from "../controles/Boton.jsx";
+import CampoTexto from "../controles/CampoTexto.jsx";
+import Formulario from "../controles/Formulario.jsx";
+import Icono from "../controles/Icono.jsx";
+import TablaSimple from "../controles/TablaSimple.jsx";
+import Tarjeta from "../controles/Tarjeta.jsx";
 import { numero } from "./formato.js";
-import Tarjeta from "./Tarjeta.jsx";
-import TablaSimple from "./TablaSimple.jsx";
 
 export default function PanelImagenes() {
   const [q, setQ] = useState("");
@@ -57,24 +61,23 @@ export default function PanelImagenes() {
     >
       {() => (
         <div className="admin-herr-col">
-          <form
-            className="admin-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setBusca(q.trim());
-            }}
-          >
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
+          <Formulario className="admin-form" onEnviar={() => setBusca(q.trim())}>
+            <CampoTexto
+              titulo="Buscar"
+              tipo="search"
+              valor={q}
+              onCambio={setQ}
               placeholder="Código o descripción"
             />
-            <button type="submit">Buscar</button>
+            <Boton type="submit" icono={<Icono nombre="buscar" />}>
+              Buscar
+            </Boton>
             <span className="admin-nota">
               Ordenados por consumo de los últimos 12 meses · se convierten a
               WebP de 1600 px
             </span>
-          </form>
+          </Formulario>
+          {/* selector de archivos del sistema: oculto, lo abre "Subir imagen" */}
           <input
             ref={entrada}
             type="file"
@@ -102,13 +105,14 @@ export default function PanelImagenes() {
                 titulo: "",
                 clase: "acciones",
                 render: (f) => (
-                  <button
-                    type="button"
+                  <Boton
+                    chico
+                    icono={<Icono nombre="subir" />}
                     onClick={() => elegir(f)}
                     disabled={subiendo !== null}
                   >
                     {subiendo === f.id ? "Subiendo…" : "Subir imagen"}
-                  </button>
+                  </Boton>
                 ),
               },
             ]}

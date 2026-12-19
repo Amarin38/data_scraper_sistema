@@ -8,12 +8,18 @@ from legacy_api.deps import DB
 from legacy_api.schemas.auth_schema import LoginIn, PreferenciasIn
 from legacy_api.security import DURACION_HORAS, crear_token, verificar
 from shared.db.models.usuario_model import UsuarioModel
+from shared.repositories.permisos_repository import secciones_de
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _perfil(u: UsuarioModel) -> dict:
-    return {"user": u.User, "tipo": u.TipoUser.value, "modo_noche": u.ModoNoche}
+def _perfil(u: UsuarioModel, db) -> dict:
+    return {
+        "user": u.User,
+        "tipo": u.TipoUser.value,
+        "modo_noche": u.ModoNoche, "acento": u.Acento,
+        "secciones": sorted(s.value for s in secciones_de(db, u.TipoUser)),
+    }
 
 
 # def (no async): argon2 es CPU y bloquearía el event loop
@@ -39,7 +45,7 @@ def login(datos: LoginIn, request: Request, response: Response, db: DB):
         secure=request.headers.get("x-forwarded-proto") == "https",
         path="/",
     )
-    return _perfil(u)
+    return _perfil(u, db)
 
 
 @router.post("/logout")
@@ -49,8 +55,8 @@ def logout(response: Response):
 
 
 @router.get(path="/yo")
-def yo(u: USUARIO):
-    return _perfil(u)
+def yo(u: USUARIO, db: DB):
+    return _perfil(u, db)
 
 
 @router.put(path="/preferencias")
@@ -59,6 +65,9 @@ def guardar_preferencias(
     u: USUARIO,
     db: DB,
 ):
-    u.ModoNoche = datos.modo_noche
+    if datos.modo_noche is not None:
+        u.ModoNoche = datos.modo_noche
+    if datos.acento is not None:
+        u.Acento = datos.acento
     db.commit()
-    return _perfil(u)
+    return _perfil(u, db)

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState } from "react";
 import { get, urlApi } from "../../api/client.js";
 import { repuesto_imagenes_ep } from "../../constants.js";
-import Spinner from "../loading/Spinner.jsx";
+import Boton from "../controles/Boton.jsx";
+import Icono from "../controles/Icono.jsx";
+import Modal from "../controles/Modal.jsx";
+import Spinner from "../controles/Spinner.jsx";
 
 const urlImagen = (id, orden) =>
   urlApi(`${repuesto_imagenes_ep(id)}/${orden}`, {});
@@ -22,16 +24,10 @@ const Flecha = ({ lado }) => (
 );
 
 function Visor({ idRepuesto, codigo, descripcion, onCerrar }) {
-  const dlg = useRef(null);
   const [lista, setLista] = useState(null); // null = cargando
   const [error, setError] = useState(null);
   const [i, setI] = useState(0);
   const [estado, setEstado] = useState({}); // por orden: "ok" | "error"
-
-  useEffect(() => {
-    const d = dlg.current;
-    if (d && !d.open) d.showModal();
-  }, []);
 
   useEffect(() => {
     let cancelado = false;
@@ -47,16 +43,9 @@ function Visor({ idRepuesto, codigo, descripcion, onCerrar }) {
   const mover = (d) => setI((x) => (x + d + n) % n);
 
   const teclas = (e) => {
-    e.stopPropagation(); // el portal burbuja hasta la fila: que no la seleccione
     if (n < 2) return;
     if (e.key === "ArrowLeft") mover(-1);
     else if (e.key === "ArrowRight") mover(1);
-  };
-
-  // clic en el fondo oscuro cierra; el clic no debe llegar a la fila de la tabla (portal burbujea en React)
-  const clic = (e) => {
-    e.stopPropagation();
-    if (e.target === dlg.current) dlg.current.close();
   };
 
   let cuerpo;
@@ -113,35 +102,21 @@ function Visor({ idRepuesto, codigo, descripcion, onCerrar }) {
   }
 
   return (
-    <dialog
-      ref={dlg}
-      className="modal modal-imagenes"
-      onClose={onCerrar}
-      onClick={clic}
-      onKeyDown={teclas}
+    <Modal
+      titulo={codigo}
+      subtitulo={descripcion}
+      clase="modal-imagenes"
+      onCerrar={onCerrar}
+      onTecla={teclas}
     >
-      <div className="modal-caja">
-        <div className="visor-cab">
-          <h3>{codigo}</h3>
-          {descripcion && <p className="modal-sub">{descripcion}</p>}
-        </div>
-        <div className="visor">{cuerpo}</div>
-        <div className="visor-pie">
-          <span className="visor-contador">
-            {n > 1 ? `${i + 1} / ${n}` : ""}
-          </span>
-          <div className="modal-acciones">
-            <button
-              type="button"
-              className="primario"
-              onClick={() => dlg.current.close()}
-            >
-              Cerrar
-            </button>
-          </div>
-        </div>
+      <div className="visor">{cuerpo}</div>
+      <div className="visor-pie">
+        <span className="visor-contador">{n > 1 ? `${i + 1} / ${n}` : ""}</span>
+        <Boton variante="principal" onClick={onCerrar}>
+          Cerrar
+        </Boton>
       </div>
-    </dialog>
+    </Modal>
   );
 }
 
@@ -154,46 +129,38 @@ export default function BotonImagenes({
   children,
 }) {
   const [abierto, setAbierto] = useState(false);
+  const disparar = {
+    "aria-label": `Ver imágenes de ${codigo}`,
+    title: "Ver imágenes",
+    onClick: (e) => {
+      e.stopPropagation(); // no selecciona la fila ni abre el panel lateral
+      setAbierto(true);
+    },
+    onKeyDown: (e) => e.stopPropagation(), // Enter/Espacio no deben llegar a la fila
+  };
 
   return (
     <>
-      <button
-        type="button"
-        className={children ? "codigo-imagen" : "btn-imagen"}
-        aria-label={`Ver imágenes de ${codigo}`}
-        title="Ver imágenes"
-        onClick={(e) => {
-          e.stopPropagation(); // no selecciona la fila ni abre el panel lateral
-          setAbierto(true);
-        }}
-        onKeyDown={(e) => e.stopPropagation()} // Enter/Espacio no deben llegar a la fila
-      >
-        {children ?? (
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="3" y="4" width="18" height="16" rx="2" />
-            <circle cx="8.5" cy="9.5" r="1.5" />
-            <path d="M21 16l-5-5-8 9" />
-          </svg>
-        )}
-      </button>
+      {children ? (
+        <button type="button" className="codigo-imagen" {...disparar}>
+          {children}
+        </button>
+      ) : (
+        <Boton
+          chico
+          variante="sutil"
+          clase="btn-imagen"
+          icono={<Icono nombre="imagen" />}
+          {...disparar}
+        />
+      )}
       {abierto &&
-        createPortal(
-          <Visor
-            idRepuesto={idRepuesto}
-            codigo={codigo}
-            descripcion={descripcion}
-            onCerrar={() => setAbierto(false)}
-          />,
-          document.body,
-        )}
+        <Visor
+          idRepuesto={idRepuesto}
+          codigo={codigo}
+          descripcion={descripcion}
+          onCerrar={() => setAbierto(false)}
+        />}
     </>
   );
 }

@@ -3,13 +3,18 @@ import PanelLateralDetalle from "./PanelLateralDetalle.jsx";
 
 const MS_CIERRE = 450; // tiene que coincidir con --t-panel (0.45s)
 
+/**
+ * Panel lateral de las tablas. Con `vistas` muestra el detalle de un repuesto;
+ * con `render(fila, cerrar)` muestra lo que devuelva esa función (ej. una garantía).
+ */
 export default function PanelLateral({
   vistas,
   subtitulo,
   seleccionado,
   setSeleccionado,
+  render,
 }) {
-  // al cerrar, se conserva el último repuesto hasta que el panel termina de bajar
+  // al cerrar, se conserva la última fila hasta que el panel termina de bajar
   const [ultimo, setUltimo] = useState(seleccionado);
   if (seleccionado && seleccionado !== ultimo) setUltimo(seleccionado); // se recuerda durante el render, sin efecto
   useEffect(() => {
@@ -18,6 +23,7 @@ export default function PanelLateral({
     return () => clearTimeout(t);
   }, [seleccionado]);
   const mostrado = seleccionado ?? ultimo;
+  const cerrar = () => setSeleccionado(null);
 
   // Arrastre del divisor: ancho del panel = distancia del mouse al borde derecho del libro
   function empezarArrastre(e) {
@@ -47,7 +53,7 @@ export default function PanelLateral({
       {mostrado && (
         <div
           className={`panel-fondo${seleccionado ? " visible" : ""}`}
-          onClick={() => setSeleccionado(null)}
+          onClick={cerrar}
           aria-hidden="true"
         />
       )}
@@ -56,14 +62,17 @@ export default function PanelLateral({
           <div className="divisor" onPointerDown={empezarArrastre} />
         )}
         <div className="panel-interior">
-          {mostrado && (
-            <PanelLateralDetalle
-              vistas={vistas}
-              repuesto={mostrado}
-              subtitulo={subtitulo}
-              onCerrar={() => setSeleccionado(null)}
-            />
-          )}
+          {mostrado &&
+            (render ? (
+              render(mostrado, cerrar)
+            ) : (
+              <PanelLateralDetalle
+                vistas={vistas}
+                repuesto={mostrado}
+                subtitulo={subtitulo}
+                onCerrar={cerrar}
+              />
+            ))}
         </div>
       </aside>
     </>

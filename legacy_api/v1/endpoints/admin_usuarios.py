@@ -6,8 +6,14 @@ from sqlalchemy import select
 
 from legacy_api.auth import REQ_OWNER
 from legacy_api.deps import DB
-from legacy_api.schemas.admin import UsuarioAdminOut, UsuarioEditarIn, UsuarioNuevoIn
-from shared.core.enums import TipoUsuarioLoginEnum
+from legacy_api.schemas.admin import (
+    OpcionesUsuarioOut,
+    UsuarioAdminOut,
+    UsuarioEditarIn,
+    UsuarioNuevoIn,
+)
+from shared.core.enums import CabecerasGarantiaEnum
+from shared.core.enums import TipoUsuarioLoginEnum as Rol
 from shared.db.models.usuario_model import UsuarioModel
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -20,8 +26,27 @@ def _salida(u: UsuarioModel) -> UsuarioAdminOut:
         id=u.IDUsuario,
         usuario=u.User,
         tipo=u.TipoUser.value,
+        cabecera=u.Cabecera.value if u.Cabecera else None,
         activo=u.Activo,
         ultimo_login=u.UltimoLogin,
+    )
+
+
+def _cabecera_para(tipo: Rol, cabecera: CabecerasGarantiaEnum | None):
+    """Panol necesita cabecera; los demás roles no la llevan."""
+    if tipo != Rol.PANOL:
+        return None
+    if cabecera is None:
+        raise HTTPException(422, "Un usuario Panol necesita cabecera")
+    return cabecera
+
+
+@router.get("/usuarios/opciones", response_model=OpcionesUsuarioOut)
+def opciones_usuario(_: REQ_OWNER):
+    return OpcionesUsuarioOut(
+        roles=[r.value for r in Rol],
+        cabeceras=[c.value for c in CabecerasGarantiaEnum],
+        rol_con_cabecera=Rol.PANOL.value,
     )
 
 
@@ -41,7 +66,8 @@ def crear_usuario(body: UsuarioNuevoIn, db: DB, u: REQ_OWNER):
     nuevo = UsuarioModel(
         User=body.usuario,
         PasswordHash=_hasher.hash(body.password),
-        TipoUser=TipoUsuarioLoginEnum(body.tipo),
+        TipoUser=body.tipo,
+        Cabecera=_cabecera_para(body.tipo, body.cabecera),
         Activo=True,
     )
     db.add(nuevo)
@@ -57,14 +83,16 @@ def editar_usuario(id_usuario: int, body: UsuarioEditarIn, db: DB, u: REQ_OWNER)
         raise HTTPException(404, "No existe ese usuario")
     yo = usuario.IDUsuario == u.IDUsuario
     # el que edita siempre queda como Owner activo: nunca se puede dejar el sistema sin uno
-    if yo and (
-        body.activo is False
-        or (body.tipo and body.tipo != TipoUsuarioLoginEnum.OWNER.value)
-    ):
+    if yo and (body.activo is False or (body.tipo and body.tipo != Rol.OWNER)):
         raise HTTPException(409, "No podés desactivarte ni cambiarte el rol")
 
-    if body.tipo:
-        usuario.TipoUser = TipoUsuarioLoginEnum(body.tipo)
+    if body.tipo or "cabecera" in body.model_fields_set:
+        tipo = body.tipo or usuario.TipoUser
+        cabecera = (
+            body.cabecera if "cabecera" in body.model_fields_set else usuario.Cabecera
+        )
+        usuario.TipoUser = tipo
+        usuario.Cabecera = _cabecera_para(tipo, cabecera)
     if body.activo is not None:
         usuario.Activo = body.activo
     if body.password:

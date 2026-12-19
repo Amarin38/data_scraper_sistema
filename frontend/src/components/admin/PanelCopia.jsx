@@ -2,8 +2,12 @@ import { useEffect, useState } from "react";
 import { post } from "../../api/client.js";
 import { admin_copia_ep } from "../../constants.js";
 import { useAdminDatos } from "../../hooks/useAdminDatos.js";
+import Boton from "../controles/Boton.jsx";
+import CampoTexto from "../controles/CampoTexto.jsx";
+import Formulario from "../controles/Formulario.jsx";
+import Mensaje from "../controles/Mensaje.jsx";
+import Tarjeta from "../controles/Tarjeta.jsx";
 import { fecha } from "./formato.js";
-import Tarjeta from "./Tarjeta.jsx";
 
 const BASE_TEST = "estadisticas_dota_test";
 
@@ -20,8 +24,7 @@ export default function PanelCopia() {
     return () => clearInterval(id);
   }, [enMarcha, recargar]);
 
-  async function pedir(e) {
-    e.preventDefault();
+  async function pedir() {
     try {
       await post(admin_copia_ep, { confirmar });
       setConfirmar("");
@@ -43,32 +46,37 @@ export default function PanelCopia() {
     >
       {() =>
         !datos.disponible ? (
-          <p className="admin-vacio">Solo disponible en producción.</p>
+          <Mensaje>Solo disponible en producción.</Mensaje>
         ) : (
           <div className="admin-herr-col una">
             <div>
               <div className="admin-peligro">
-                Reemplaza <strong>toda</strong> la base {BASE_TEST} por el
-                último backup de producción. Se pierde lo que haya en test, y
-                los usuarios de test pasan a ser los de producción. No corre
-                durante una carga de datos.
+                Reemplaza <strong>toda</strong> la base {BASE_TEST} por una copia
+                de producción (esquema completo y datos desde 2025-01-01 en las
+                tablas de movimientos). Se pierde lo que haya en test, y los
+                usuarios de test pasan a ser los de producción. No corre durante
+                una carga de datos.
               </div>
 
-              <form className="admin-form" onSubmit={pedir}>
-                <input
-                  value={confirmar}
-                  onChange={(e) => setConfirmar(e.target.value)}
+              <Formulario className="admin-form" onEnviar={pedir}>
+                <CampoTexto
+                  titulo="Confirmación"
+                  valor={confirmar}
+                  onCambio={setConfirmar}
                   placeholder={`Escribí ${BASE_TEST} para confirmar`}
                   size={34}
                   autoComplete="off"
+                  validar={(v) => (v === BASE_TEST ? null : `Escribí ${BASE_TEST}`)}
+                  requerido
                 />
-                <button
+                <Boton
                   type="submit"
+                  variante="peligro"
                   disabled={confirmar !== BASE_TEST || enMarcha}
                 >
                   Copiar ahora
-                </button>
-              </form>
+                </Boton>
+              </Formulario>
 
               {(datos.pendiente || datos.estado) && (
                 <p className="admin-nota">

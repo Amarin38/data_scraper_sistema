@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import Badge from "../components/controles/Badge.jsx";
+import Boton from "../components/controles/Boton.jsx";
+import Icono from "../components/controles/Icono.jsx";
+import Mensaje from "../components/controles/Mensaje.jsx";
 import { getCacheado } from "../api/client.js";
 import PanelLateral from "../components/grafico/PanelLateral.jsx";
 import Celda from "../components/inicio/Celda.jsx";
@@ -134,39 +138,20 @@ export default function InicioPage() {
             <h1>Estadísticas rápidas</h1>
             {editando ? (
               <>
-                <button
-                  type="button"
-                  className="inicio-editar activo"
-                  onClick={terminar}
-                  disabled={guardando}
-                >
+                <Boton chico variante="principal" onClick={terminar} disabled={guardando}>
                   {guardando ? "Guardando…" : "Listo"}
-                </button>
-                <button
-                  type="button"
-                  className="inicio-reset"
-                  onClick={cancelar}
-                  disabled={guardando}
-                >
+                </Boton>
+                <Boton chico onClick={cancelar} disabled={guardando}>
                   Cancelar
-                </button>
+                </Boton>
               </>
             ) : (
-              <button
-                type="button"
-                className="inicio-editar"
-                onClick={() => setEditando(true)}
-              >
+              <Boton chico icono={<Icono nombre="editar" />} onClick={() => setEditando(true)}>
                 Editar
-              </button>
+              </Boton>
             )}
             {errorGuardado && (
-              <span
-                role="alert"
-                style={{ color: "var(--mal-texto)", fontSize: "0.85rem" }}
-              >
-                No se pudo guardar. Reintentá.
-              </span>
+              <Badge tono="mal">No se pudo guardar. Reintentá.</Badge>
             )}{" "}
           </div>
           <p>Resumen de estadísticas rápidas del sistema.</p>
@@ -178,13 +163,9 @@ export default function InicioPage() {
           <div className="inicio-edicion-cab">
             <span className="inicio-edicion-titulo">Agregar panel</span>
             {personalizado && (
-              <button
-                type="button"
-                className="inicio-reset"
-                onClick={restablecer}
-              >
+              <Boton chico onClick={restablecer}>
                 Restablecer disposición
-              </button>
+              </Boton>
             )}
           </div>
           {ocultos.length > 0 ? (
@@ -208,9 +189,7 @@ export default function InicioPage() {
               ))}
             </div>
           ) : (
-            <p className="inicio-edicion-vacio">
-              Ya están todos los paneles en pantalla.
-            </p>
+            <Mensaje>Ya están todos los paneles en pantalla.</Mensaje>
           )}
         </section>
       )}

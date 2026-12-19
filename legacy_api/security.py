@@ -1,5 +1,5 @@
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from pwdlib import PasswordHash
@@ -27,7 +27,7 @@ def verificar(password: str, hash_guardado: str | None) -> bool:
 
 
 def crear_token(id_usuario: int, tipo: str) -> str:
-    ahora = datetime.now(timezone.utc)
+    ahora = datetime.now(UTC)
     payload = {
         "sub": str(id_usuario),
         "tipo": tipo,

@@ -28,69 +28,10 @@
 .modal-error { margin: 0; font-size: 0.85rem; color: var(--rojo-texto); }
 
 /* ---------- modal: campo con título ---------- */
-.modal-campo {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.modal-campo > span {
-  font-size: var(--fs-chico);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--espaciado-mayusculas);
-  color: var(--texto-suave);
-}
 
 /* ---------- modal: nombre del archivo ---------- */
-.modal-nombre {
-  display: flex;
-  align-items: center;
-  padding-right: 12px;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-medio);
-  background: var(--sup2);
-  color: var(--texto-campo);
-}
-.modal-nombre:focus-within {
-  background: var(--sup);
-  border-color: var(--acento);
-  box-shadow: 0 0 0 3px var(--acento-anillo);
-}
-.modal-nombre input {
-  flex: 1;
-  min-width: 0;
-  height: var(--alto-campo-grande);
-  padding: 0 12px;
-  border: none;
-  outline: none;
-  background: transparent;
-  font: inherit;
-}
-.modal-nombre em { font-style: normal; color: var(--texto-suave); }
 
 /* ---------- modal: selector de formato ---------- */
-.modal-formatos {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-.modal-formatos button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 10px 6px;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-opcion);
-  background: var(--opcion-fondo);
-  font-weight: 600;
-}
-.modal-formatos button small { font-weight: 400; color: var(--texto-suave); }
-.modal-formatos button.activo {
-  border-color: var(--acento);
-  background: var(--acento-suave);
-  color: var(--acento-claro);
-}
 
 /* ---------- modal: progreso ---------- */
 .modal-progreso {
@@ -109,17 +50,6 @@
   gap: 8px;
   margin-top: 4px;
 }
-.modal-acciones .primario {
-  background: var(--acento);
-  border-color: var(--acento);
-  color: var(--texto-sobre-acento);
-  font-weight: 600;
-}
-.modal-acciones .primario:hover:not(:disabled) {
-  background: var(--acento-fuerte);
-  border-color: var(--acento-fuerte);
-}
 
 /* ---------- modal: estados deshabilitados ---------- */
 .modal input:disabled { opacity: var(--opacidad-bloqueado); }
-.modal-formatos button:disabled { opacity: var(--opacidad-bloqueado); cursor: var(--cur-default); }

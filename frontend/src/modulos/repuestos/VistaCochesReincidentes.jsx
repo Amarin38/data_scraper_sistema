@@ -1,4 +1,5 @@
-import Kpis from "../../components/grafico/Kpis.jsx";
+import Datos from "../../components/controles/Datos.jsx";
+import Mensaje from "../../components/controles/Mensaje.jsx";
 
 const coma = (n, dec = 1) => Number(n).toFixed(dec).replace(".", ",");
 
@@ -32,7 +33,7 @@ export default function VistaCochesReincidentes({ datos }) {
 
   return (
     <>
-      <Kpis items={kpis} className="kpis-reincidentes" />
+      <Datos items={kpis} clase="kpis-reincidentes" />
       <div className="grafico-card reincidentes-card">
         {filas.length ? (
           <>
@@ -74,10 +75,10 @@ export default function VistaCochesReincidentes({ datos }) {
             </p>
           </>
         ) : (
-          <p className="vacio-grafico">
+          <Mensaje clase="vacio-grafico">
             Ningún coche tiene datos suficientes para compararlo (mínimo 3
             cambios y 1 año de servicio)
-          </p>
+          </Mensaje>
         )}
       </div>
     </>

@@ -1,0 +1,899 @@
+/* Garantías: lista de desplegables (revisor y pañol). Los campos usan .campos de filtros.css */
+
+/* el marco es el mismo .contenido de las tablas; adentro, una lista en columna */
+.contenido.gar-marco {
+  position: relative;          /* el spinner del sitio se centra contra este */
+  display: flex;
+  flex-direction: column;
+}
+.gar-marco .paginacion { flex: none; }
+
+/* lista larga: scrollea, como las tablas */
+.gar-lista {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  overflow: auto;
+}
+
+/* ---------- paleta de estados (badges y puntos; propia de garantías) ---------- */
+.badge.gar-ok { background: var(--gar-ok-fondo); color: var(--gar-ok-texto); }
+.badge.gar-cortesia { background: var(--gar-cortesia-fondo); color: var(--gar-cortesia-texto); }
+.badge.gar-mal { background: var(--gar-mal-fondo); color: var(--gar-mal-texto); }
+.badge.gar-pend { background: var(--gar-pend-fondo); color: var(--gar-pend-texto); }
+.badge.gar-gris { background: var(--gar-gris-fondo); color: var(--gar-gris-texto); }
+
+/* resultados de la garantía: un ícono por tipo, con la cantidad */
+.gar-iconos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gar-icono {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--fs-chico);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--gar-gris-punto);
+}
+.gar-icono .gar-icono-svg { width: 16px; height: 16px; flex: none; }
+.gar-icono-ok { color: var(--gar-ok-punto); }
+.gar-icono-cortesia { color: var(--gar-cortesia-punto); }
+.gar-icono-mal { color: var(--gar-mal-punto); }
+.gar-icono-pend { color: var(--gar-pend-punto); }
+
+/* el mismo ícono dentro del badge de cada repuesto (toma el color del texto del badge) */
+.badge.badge-icono {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.badge.badge-icono .gar-icono-svg { width: 13px; height: 13px; flex: none; }
+.gar-punto-pend { background-color: var(--gar-pend-punto); }  /* más claro que el texto: no se confunde con el rojo */
+
+/* ---------- una garantía ---------- */
+.gar-garantia {
+  flex: none;
+  background: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  box-shadow: var(--sombra-suave);
+}
+.gar-garantia.abierta { border-color: var(--gar-borde-abierta); }
+/* resueltas, rechazadas o anuladas: quedan como historial, en tono suave mientras están cerradas */
+.gar-garantia.resuelta:not(.abierta) { box-shadow: none; }
+.gar-garantia.resuelta:not(.abierta) .gar-num,
+.gar-garantia.resuelta:not(.abierta) .gar-cabecera { color: var(--texto-suave); }
+
+.gar-cab {
+  box-sizing: border-box;      /* el div de "Nueva garantía" no se pasa de ancho por el padding */
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: var(--alto-campo);
+  padding: 10px 16px;
+  font: inherit;
+  text-align: left;
+  color: var(--texto-color-prin);
+  background-color: transparent;
+  border: 0;
+  border-radius: var(--radio-grande);
+  box-shadow: none;
+  cursor: var(--cur-pointer);
+}
+.gar-cab:hover:not(:disabled) {
+  background-color: var(--acento-suave);
+  box-shadow: none;
+  transform: none;
+}
+.gar-cab-fija,
+.gar-cab-fija:hover:not(:disabled) { background-color: transparent; cursor: var(--cur-default); }
+
+.gar-num { font-weight: 700; white-space: nowrap; }
+.gar-cabecera { font-weight: 600; }
+.gar-suave {
+  font-size: var(--fs-chico);
+  color: var(--texto-suave);
+  white-space: nowrap;
+}
+.gar-cab-der {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-left: auto;
+}
+/* ancho fijo: la regla de filtros.css estira los campos de texto (flex: 1 1 180px) */
+.gar-cab-der .filtro.gar-legajo { flex: none; width: 160px; }
+
+.gar-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+
+/* aviso de filtro por repuesto: "Mostrando 1 de 3 repuestos · Ver todos" */
+.gar-filtrado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--fs-chico);
+  color: var(--texto-suave);
+}
+.gar-filtrado .gar-texto-mas { margin-top: 0; }
+
+/* ---------- un repuesto ---------- */
+.gar-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px 14px;
+  background-color: var(--sup2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+}
+/* dentro de la sección (fondo sup2) los campos van sobre sup, para que se distingan */
+.gar-seccion .campos input:not([type="checkbox"]),
+.gar-seccion .campos select,
+.gar-seccion .campos textarea { background-color: var(--sup); }
+
+.gar-seccion-cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* N° de ítem: pastilla aparte, para que no se lea como parte del código */
+.gar-item-id {
+  flex: none;
+  margin-right: 6px;
+  padding: 1px 8px;
+  font-size: var(--fs-chico);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-suave);
+  background-color: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.gar-codigo {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gar-desc {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* cuerpo del repuesto en dos columnas alineadas:
+   pañol | recorrido  y  resolución | información de la garantía */
+.gar-item-cuerpo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "panol      recorrido"
+    "resolucion info"
+    "acciones   acciones";
+  gap: 26px 20px;              /* lugar para el título montado sobre el borde */
+  padding-top: 10px;
+}
+.gar-form-resolucion { display: contents; }   /* sus bloques se ubican en la grilla de arriba */
+.gar-area-panol { grid-area: panol; }
+.gar-area-recorrido { grid-area: recorrido; }
+.gar-area-resolucion { grid-area: resolucion; }
+.gar-area-info { grid-area: info; }
+.gar-area-acciones { grid-area: acciones; }
+
+/* lo del pañol y el recorrido, centrados en su recuadro */
+.gar-area-panol .gar-bloque-cuerpo { justify-content: center; column-gap: 10px; }  /* igual que entre las fichas */
+.gar-area-recorrido .gar-tiempo { width: 100%; margin-inline: auto; }
+
+/* bloques: "Cargado por el pañol", "Recorrido", "Resolución", "Información de la garantía" */
+/* cada uno en su recuadro, con el título centrado sobre el borde (como una leyenda) */
+.gar-bloque {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 20px 14px 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+}
+.gar-bloque-titulo {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 2px 12px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--espaciado-mayusculas);
+  white-space: nowrap;
+  color: var(--texto-titulo);
+  background-color: var(--sup2);   /* mismo fondo que el repuesto: tapa la línea del borde */
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+}
+/* datos a la izquierda, texto largo a la derecha; si no entra, uno abajo del otro */
+.gar-bloque-cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 32px;
+}
+
+/* datos cortos como mini-KPI: etiqueta arriba, valor abajo */
+
+/* textos largos: título arriba como los datos; falla sin recuadro, notas con recuadro */
+.gar-texto {
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 110ch;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gar-texto-titulo {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--espaciado-mayusculas);
+  color: var(--texto-suave);
+}
+.gar-texto-cuerpo {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--texto-color-prin);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.gar-texto-caja {
+  padding: 8px 12px;
+  font-size: var(--fs-chico);
+  background-color: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+}
+.gar-texto-cuerpo.recortado {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+.gar-texto-mas {
+  display: block;
+  height: auto;
+  margin-top: 4px;
+  padding: 0;
+  font-size: var(--fs-chico);
+  font-weight: 600;
+  color: var(--acento);
+  background-color: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.gar-texto-mas:hover:not(:disabled) {
+  background-color: transparent;
+  box-shadow: none;
+  transform: none;
+  text-decoration: underline;
+}
+
+/* recorrido: Colocado → Recepción → Retiro → Entrega */
+.gar-tiempo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 760px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gar-tiempo li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 18px 8px 0 0;
+}
+/* tramo hasta el paso siguiente; con acento si los dos pasos tienen fecha */
+.gar-tiempo li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 14px;
+  right: 2px;
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--borde);
+}
+.gar-tiempo li.hecho:has(+ li.hecho)::after { background-color: var(--acento); }
+
+.gar-tiempo-punto {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--borde);
+  border-radius: 50%;
+  background-color: var(--sup);
+}
+.gar-tiempo li.hecho .gar-tiempo-punto {
+  border-color: var(--acento);
+  background-color: var(--acento);
+}
+.gar-tiempo-titulo {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--espaciado-mayusculas);
+  color: var(--texto-suave);
+}
+.gar-tiempo-fecha {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-color-prin);
+}
+.gar-tiempo li:not(.hecho) .gar-tiempo-fecha { color: var(--texto-suave); }
+.gar-tiempo-salto {
+  font-size: var(--fs-chico);
+  color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- campos: grillas fijas, cada dato en su lugar ---------- */
+.gar-campos {
+  display: grid;
+  gap: 16px 12px;
+  align-items: start;
+}
+/* revisor: resultado · forma (o motivo) */
+.gar-campos-resolucion { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* revisor: 3 fechas | proveedores | notas */
+.gar-campos-info { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* pañol: repuesto (ancho) · cantidad · interno · línea · colocado | falla */
+.gar-campos-carga {
+  grid-template-columns: minmax(0, 2.4fr) repeat(3, minmax(0, 0.8fr)) minmax(0, 1.2fr);
+}
+
+.gar-span-2 { grid-column: span 2; }
+.gar-span-3 { grid-column: span 3; }
+.gar-completo { grid-column: 1 / -1; }
+
+.campos input:not([type="checkbox"]),
+.campos select,
+.campos textarea { width: 100%; }
+
+/* textos largos: se nota que entra mucho; crece hacia abajo */
+.campos textarea {
+  height: auto;
+  min-height: var(--gar-notas-alto);
+  padding: 8px 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+/* números sin las flechitas del navegador (igual que .num-caja) */
+.campos input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.campos input[type="number"]::-webkit-outer-spin-button,
+.campos input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.campos [aria-invalid="true"] {
+  border-color: var(--rojo);
+  background-color: var(--rojo-suave);
+}
+
+/* en la grilla el aviso va en el flujo, debajo del campo: así no tapa la fila siguiente
+   (en la barra de filtros sigue flotando, como siempre) */
+.gar-campos .campo-error {
+  position: static;
+  align-self: stretch;
+}
+
+.gar-contador {
+  align-self: flex-end;
+  font-size: var(--fs-chico);
+  color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- acciones ---------- */
+.gar-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.gar-izq {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+}
+/* estado del mail al pañol: carta ámbar (sin enviar), tilde verde (enviado), cruz roja (falló) */
+.gar-mail-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--texto-suave);
+  font-size: var(--fs-chico);
+}
+.gar-mail-icono {
+  flex: none;
+  width: var(--gar-mail-icono);
+  height: var(--gar-mail-icono);
+}
+.gar-mail-chapa { fill: var(--sup); }
+.gar-mail-pend { color: var(--gar-pend-punto); }
+.gar-mail-ok { color: var(--gar-ok-punto); }
+.gar-mail-error { color: var(--gar-mal-punto); }
+
+.gar-agregar {
+  width: 100%;
+  padding: 10px;
+  color: var(--texto-suave);
+  background-color: transparent;
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio-medio);
+  box-shadow: none;
+}
+.gar-agregar:hover:not(:disabled) {
+  color: var(--acento);
+  background-color: var(--acento-suave);
+  border-color: var(--acento);
+  box-shadow: none;
+  transform: none;
+}
+
+/* proveedores y repuesto elegidos: badges con su ✕ */
+.gar-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gar-chips .badge button {
+  height: auto;
+  margin-left: 4px;
+  padding: 0;
+  background-color: transparent;
+  border: 0;
+  box-shadow: none;
+  color: inherit;
+}
+
+/* ---------- pantallas medianas y celular ---------- */
+@media (max-width: 1200px) {
+  .gar-item-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: "panol" "recorrido" "resolucion" "info" "acciones";
+  }
+  .gar-campos-carga { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gar-span-3,
+  .gar-carga-repuesto { grid-column: 1 / -1; }
+}
+
+@media (max-width: 768px) {
+  .gar-cab { flex-wrap: wrap; gap: 6px 12px; }
+  .gar-campos-resolucion,
+  .gar-campos-info,
+  .gar-campos-carga { grid-template-columns: minmax(0, 1fr); }
+  .gar-span-2,
+  .gar-span-3 { grid-column: 1 / -1; }
+  .gar-tiempo { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
+  .gar-tiempo li:nth-child(2)::after { display: none; }
+}
+
+/* ---------- centrados: datos del pañol y recorrido ---------- */
+.gar-area-panol .gar-texto { flex: 0 1 auto; }
+/* falla en ficha (igual que Cantidad, Interno, Línea): texto a peso normal, puede ser largo */
+.gar-texto-ficha { margin: 0; gap: 2px; }
+.gar-texto-ficha dd { font-size: var(--fs-campo); font-weight: 500; }   /* la falla no se estira: el grupo queda centrado */
+.gar-area-panol .dato-chico,
+.gar-area-panol .gar-texto {
+  align-items: center;
+  text-align: center;
+}
+
+/* cada paso centrado en su columna; el tramo va de punto a punto */
+.gar-tiempo li {
+  align-items: center;
+  padding: 18px 4px 0;
+  text-align: center;
+}
+.gar-tiempo-punto {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.gar-tiempo li:not(:last-child)::after {
+  left: calc(50% + 10px);
+  right: calc(-50% + 10px);
+}
+
+/* ---------- filtros de garantías: grilla de 8 columnas, bordes alineados entre filas ----------
+   fila 1: Fecha de · Desde · Hasta · N° garantía · N° ítem · Interno · Línea · Proveedor
+   fila 2: Falla (columnas 1 a 6) · Cabecera (bajo Línea) · Estado (bajo Proveedor) */
+@media (min-width: 769px) {
+  .filtros .filtros-grupo:has(> .gar-filtro-falla) {
+    display: grid;
+    grid-template-columns: auto repeat(2, minmax(0, 1.3fr)) repeat(5, minmax(0, 1fr));
+    align-items: end;
+  }
+  .filtros .filtros-grupo:has(> .gar-filtro-falla) > * { min-width: 0; }
+  .filtros .filtros-grupo:has(> .gar-filtro-falla) select { width: 100%; }
+  .filtros .filtros-grupo label.filtro.gar-filtro-falla { grid-column: 1 / 7; }
+}
+
+/* ---------- resumen de la garantía: barra · avance | estado, columnas fijas y centradas ---------- */
+.gar-cab-der.gar-resumen {
+  display: grid;
+  grid-template-columns: var(--gar-col-barra) var(--gar-col-cant) auto var(--gar-col-estado);
+}
+.gar-cab-der.gar-resumen.con-mail {
+  grid-template-columns: var(--gar-col-barra) var(--gar-col-cant) auto var(--gar-col-estado) var(--gar-mail-icono);
+  align-items: center;
+  justify-items: center;
+  column-gap: 10px;
+  flex: none;
+}
+.gar-resumen .gar-col-cant { text-align: center; }
+.gar-resumen .gar-col-estado { display: flex; justify-content: center; }
+.gar-sep {
+  font-size: var(--fs-chico);
+  color: var(--texto-suave);
+}
+
+/* un tramo por repuesto, con el color de su resultado */
+.gar-barra {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  height: 8px;
+}
+.gar-seg {
+  flex: 1;
+  min-width: 3px;
+  border-radius: 2px;
+  background-color: var(--gar-gris-punto);
+}
+.gar-seg-ok { background-color: var(--gar-ok-punto); }
+.gar-seg-cortesia { background-color: var(--gar-cortesia-punto); }
+.gar-seg-mal { background-color: var(--gar-mal-punto); }
+.gar-seg-pend { background-color: var(--gar-pend-punto); }
+
+/* ---------- resultado: píldoras en 4 columnas, una por categoría ---------- */
+.gar-selector-codigo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.gar-selector-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.gar-selector-titulo {
+  padding-bottom: 4px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: var(--espaciado-mayusculas);
+  color: var(--texto-suave);
+  border-bottom: 1px solid var(--borde);
+}
+.gar-pildora {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: auto;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: var(--fs-chico);
+  line-height: 1.3;
+  text-align: left;
+  color: var(--texto-color-prin);
+  background-color: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  box-shadow: none;
+  cursor: var(--cur-pointer);
+}
+.gar-pildora .gar-icono-svg { width: 14px; height: 14px; flex: none; color: var(--texto-suave); }
+.gar-pildora-cod { font-weight: 700; white-space: nowrap; }
+.gar-pildora:hover:not(:disabled) {
+  background-color: var(--sup);
+  border-color: var(--acento);
+  box-shadow: none;
+  transform: none;
+}
+/* elegida: el color de su tono, como el badge del repuesto */
+.gar-pildora.elegida { font-weight: 600; border-color: currentColor; }
+.gar-pildora.elegida .gar-icono-svg { color: currentColor; }
+.gar-pildora.gar-ok { background-color: var(--gar-ok-fondo); color: var(--gar-ok-texto); }
+.gar-pildora.gar-cortesia { background-color: var(--gar-cortesia-fondo); color: var(--gar-cortesia-texto); }
+.gar-pildora.gar-mal { background-color: var(--gar-mal-fondo); color: var(--gar-mal-texto); }
+.gar-pildora.gar-pend { background-color: var(--gar-pend-fondo); color: var(--gar-pend-texto); }
+.gar-pildora.gar-gris { background-color: var(--gar-gris-fondo); color: var(--gar-gris-texto); }
+
+@media (max-width: 768px) {
+  .gar-selector-codigo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- píldoras: respuesta inmediata ----------
+   sin transición (la global de los botones puede venir con más especificidad);
+   :active la pinta el navegador al apretar, sin esperar a React; al quedar elegida, un "pop" corto */
+.gar-pildora,
+.gar-pildora:hover,
+.gar-pildora:active,
+.gar-pildora:focus-visible {
+  transition: none !important;
+}
+.gar-pildora:active:not(:disabled) {
+  background-color: var(--acento-suave);
+  border-color: var(--acento);
+  transform: scale(0.97);
+}
+.gar-pildora.elegida { animation: gar-pildora-pop 0.12s ease-out; }
+@keyframes gar-pildora-pop {
+  from { transform: scale(0.95); }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gar-pildora.elegida { animation: none; }
+  .gar-pildora:active:not(:disabled) { transform: none; }
+}
+
+/* ---------- fila resolución | información: el alto lo da la lista de resultados ----------
+   las notas tienen un mínimo chico y crecen hasta llenar lo que sobra, así no agrandan la fila */
+.gar-area-info .gar-campos-info {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.gar-area-info .gar-campos-info > :last-child {   /* el Campo de Notas */
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.gar-area-info .gar-campos-info textarea {
+  flex: 1;
+  height: auto;
+  min-height: 56px;
+  resize: none;
+}
+
+/* ---------- vista del pañol: lo que mandó | resolución (sin recorrido ni información) ---------- */
+.gar-item-cuerpo.gar-item-simple {
+  grid-template-rows: auto;
+  grid-template-areas: "panol resolucion";
+}
+.gar-dato-resultado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+@media (max-width: 1200px) {
+  .gar-item-cuerpo.gar-item-simple { grid-template-areas: "panol" "resolucion"; }
+}
+
+/* ---------- vista del pañol: lo que mandó | la respuesta ---------- */
+.gar-panol {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  padding: 14px;
+  background-color: var(--sup2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+}
+.gar-panol-repuesto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.gar-panol-cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gar-panol-linea {
+  margin: 0;
+  font-size: var(--fs-chico);
+  color: var(--texto-suave);
+}
+.gar-panol-linea b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-color-prin);
+}
+/* en columna, la base de 260 px de .gar-texto sería un alto: acá no se estira */
+.gar-panol .gar-texto { flex: none; max-width: none; }
+
+/* la respuesta: panel con el color del resultado, ícono grande y frase */
+.gar-veredicto {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--radio-medio);
+  color: var(--gar-gris-texto);
+  background-color: var(--gar-gris-fondo);
+}
+.gar-veredicto.gar-ok { color: var(--gar-ok-texto); background-color: var(--gar-ok-fondo); }
+.gar-veredicto.gar-cortesia { color: var(--gar-cortesia-texto); background-color: var(--gar-cortesia-fondo); }
+.gar-veredicto.gar-mal { color: var(--gar-mal-texto); background-color: var(--gar-mal-fondo); }
+.gar-veredicto.gar-pend { color: var(--gar-pend-texto); background-color: var(--gar-pend-fondo); }
+.gar-veredicto .gar-veredicto-icono { width: 32px; height: 32px; flex: none; }
+.gar-veredicto-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.gar-veredicto-texto strong {
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: var(--espaciado-mayusculas);
+}
+.gar-veredicto-texto > span { font-size: var(--fs-chico); font-weight: 600; }
+.gar-veredicto .gar-texto { margin-top: 6px; }
+.gar-veredicto .gar-texto-titulo { color: inherit; opacity: 0.8; }
+
+@media (max-width: 900px) {
+  .gar-panol { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- nueva garantía: pasos numerados ---------- */
+.gar-paso {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  background-color: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  box-shadow: var(--sombra-suave);
+}
+.gar-paso-cab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gar-paso-num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-weight: 700;
+  color: var(--nuevo-texto);
+  background-color: var(--acento);
+  border-radius: 50%;
+}
+.gar-paso-cab h3 { margin: 0; font-size: 1rem; }
+.gar-paso-cab p {
+  margin: 2px 0 0;
+  font-size: var(--fs-chico);
+  color: var(--texto-suave);
+}
+.gar-paso-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gar-paso-legajo .filtro { max-width: 240px; }
+
+/* botón principal */
+
+/* cartel de "enviada" */
+.gar-exito {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  color: var(--gar-ok-texto);
+  background-color: var(--gar-ok-fondo);
+  border-radius: var(--radio-grande);
+}
+.gar-exito .gar-exito-icono { width: 28px; height: 28px; flex: none; }
+.gar-exito-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.gar-exito-texto span { font-size: var(--fs-chico); }
+
+/* ---------- centrado del botón principal y de los números de paso ---------- */
+.gar-paso-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- nueva garantía: agregar (acento) y quitar (rojo) ---------- */
+.gar-agregar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 600;
+  color: var(--acento);
+  background-color: color-mix(in srgb, var(--acento) 5%, transparent);
+  border: 1.5px dashed color-mix(in srgb, var(--acento) 55%, transparent);
+}
+.gar-agregar:hover:not(:disabled) {
+  color: var(--acento);
+  background-color: var(--acento-suave);
+  border-style: solid;
+  border-color: var(--acento);
+}
+
+.gar-quitar-repuesto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: var(--fs-chico);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--gar-mal-texto);
+  background-color: transparent;
+  border: 1px solid color-mix(in srgb, var(--gar-mal-texto) 35%, transparent);
+  border-radius: 999px;
+  box-shadow: none;
+}
+.gar-quitar-repuesto svg { width: 14px; height: 14px; flex: none; }
+.gar-quitar-repuesto:hover:not(:disabled) {
+  background-color: var(--gar-mal-fondo);
+  border-color: var(--gar-mal-texto);
+  box-shadow: none;
+  transform: none;
+}
+.gar-quitar-repuesto:disabled {
+  opacity: 0.35;
+  cursor: var(--cur-not-allowed);
+}
+
+/* cartel de "enviada": entra, queda 10 s y se desvanece (el JSX lo saca a los 10 s) */
+.gar-exito { animation: gar-exito-vida 10s ease forwards; }
+@keyframes gar-exito-vida {
+  0% { opacity: 0; transform: translateY(-4px); }
+  3% { opacity: 1; transform: none; }
+  95% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gar-exito { animation: none; }
+}

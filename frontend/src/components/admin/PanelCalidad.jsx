@@ -1,21 +1,19 @@
 import { admin_calidad_ep } from "../../constants.js";
 import { useAdminDatos } from "../../hooks/useAdminDatos.js";
+import Badge from "../controles/Badge.jsx";
+import Boton from "../controles/Boton.jsx";
+import TablaSimple from "../controles/TablaSimple.jsx";
+import Tarjeta from "../controles/Tarjeta.jsx";
 import { numero } from "./formato.js";
-import Tarjeta from "./Tarjeta.jsx";
-import TablaSimple from "./TablaSimple.jsx";
 
 function semaforo(c) {
   if (c.error)
     return (
-      <span className="badge mal" title={c.error}>
+      <Badge tono="mal" titulo={c.error}>
         Falló
-      </span>
+      </Badge>
     );
-  return c.n === 0 ? (
-    <span className="badge ok">OK</span>
-  ) : (
-    <span className="badge mal">Revisar</span>
-  );
+  return c.n === 0 ? <Badge tono="ok">OK</Badge> : <Badge tono="mal">Revisar</Badge>;
 }
 
 export default function PanelCalidad({ onVer }) {
@@ -51,9 +49,9 @@ export default function PanelCalidad({ onVer }) {
                 clase: "acciones",
                 render: (c) =>
                   c.n > 0 && (
-                    <button type="button" onClick={() => onVer(c.detalle_sql)}>
+                    <Boton chico onClick={() => onVer(c.detalle_sql)}>
                       Ver
-                    </button>
+                    </Boton>
                   ),
               },
             ]}

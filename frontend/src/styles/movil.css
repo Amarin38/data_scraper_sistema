@@ -140,10 +140,9 @@
     font-weight: 600;
     color: var(--texto-calendario);
   }
-  .filtros:not(.abierto) > :not(.filtros-toggle) { display: none; }
+  .filtros:not(.abierto, .admin-barra) > :not(.filtros-toggle) { display: none; }
 
-  .filtros .filtro,
-  .filtros .selector-fecha { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  .filtros .filtro { flex: 1 1 calc(50% - 8px); min-width: 0; }
   .filtro:has(input[type="text"]),
   .filtro:has(input:not([type])) { flex: 1 1 100%; min-width: 0; }
   .filtros > .check-filtro { flex: 1 1 100%; }
@@ -230,15 +229,7 @@
   .lb-fila { gap: 6px; }
   .lb-cab { letter-spacing: 0; font-size: 0.62rem; }
 
-  /* ---- Inicio: botones con tamaño táctil (≥ 40–44 px) ---- */
-  .inicio-editar { min-height: 40px; padding: 0 16px; font-size: 0.9rem; }
-  .inicio-reset { min-height: 44px; padding: 0 14px; font-size: 0.9rem; }
-  .selector-pildoras { gap: 8px; }
-  .selector-pildoras button { min-height: 40px; padding: 0 16px; font-size: 0.88rem; }
-
-  .fijados-btn { height: 40px; padding: 0 16px; font-size: 14px; }
-  .fijados-btn-mas { width: 12px; height: 12px; }
-  .fijados-pop > input { padding: 12px; font-size: 16px; }   /* 16 px: iOS no hace zoom al enfocar */
+  /* ---- Inicio: botones con tamaño táctil (≥ 40–44 px) ---- */   /* 16 px: iOS no hace zoom al enfocar */
   .fijados-pop label { padding: 12px 8px; }
 
   .inicio-agregar { width: 210px; }

@@ -1,5 +1,5 @@
 import pandas as pd
-from sqlalchemy import Select, String, cast, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from shared.db.models.chasis_marca_model import ChasisMarcaModel

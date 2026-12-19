@@ -10,37 +10,6 @@
 
 .admin-grupo { gap: 12px; }
 
-.admin-vistas {
-  display: flex;
-  gap: 6px;
-}
-
-.admin-barra .admin-vistas button.activa,
-.admin-panel-cab .admin-opcion.activa {
-  background: var(--acento-suave);
-  border-color: var(--acento);
-  color: var(--acento-claro);
-  font-weight: 600;
-}
-
-.admin-barra .admin-modo.activa {
-  background: var(--rojo-suave);
-  border-color: var(--rojo-borde);
-  color: var(--rojo-texto);
-  font-weight: 600;
-}
-
-.admin-barra .admin-ejecutar {
-  background: var(--acento);
-  border-color: var(--acento);
-  color: var(--texto-sobre-acento);
-}
-
-.admin-barra .admin-ejecutar:hover:not(:disabled) {
-  background: var(--acento-fuerte);
-  border-color: var(--acento-fuerte);
-}
-
 .admin-atajo {
   font-family: inherit;
   font-size: var(--fs-chico);
@@ -148,23 +117,6 @@
 .admin-divisor.arrastrando::before { background: var(--acento); }
 
 /* ---------- resultados ---------- */
-.admin-error {
-  margin: 0;
-  padding: 12px 14px;
-  overflow: auto;
-  white-space: pre-wrap;
-  border-left: 3px solid var(--cartel-error-borde);
-  color: var(--cartel-error-texto);
-}
-
-.admin-vacio {
-  display: grid;
-  place-items: center;
-  margin: 0;
-  padding: 16px;
-  text-align: center;
-  color: var(--texto-tenue);
-}
 
 .admin-null {
   opacity: 0.5;
@@ -173,24 +125,6 @@
 
 /* ---------- esquema (lista de la derecha) ---------- */
 .esq-cuerpo { grid-template-rows: auto minmax(0, 1fr); }
-
-.admin-buscar {
-  box-sizing: border-box;
-  height: var(--alto-campo-chico);
-  margin: 8px 10px;
-  padding: 0 10px;
-  border: 1px solid var(--borde-control);
-  border-radius: var(--radio-medio);
-  background: var(--sup);
-  color: var(--texto-campo);
-  font-size: var(--fs-campo);
-}
-
-.admin-buscar:focus {
-  outline: none;
-  border-color: var(--acento);
-  box-shadow: 0 0 0 3px var(--acento-anillo);
-}
 
 .esq-lista {
   min-height: 0;
@@ -317,20 +251,6 @@
 }
 
 /* botones de texto del esquema: sin el aspecto de botón global */
-.admin-esquema .esq-btn {
-  all: unset;
-  box-sizing: border-box;
-  padding: 0 4px;
-  border-radius: var(--radio-chico);
-  cursor: var(--cur-pointer);
-}
-
-.admin-esquema .esq-btn:hover { background: var(--acento-suave); }
-.admin-esquema .esq-btn:focus-visible { box-shadow: 0 0 0 2px var(--acento-anillo); }
-.admin-esquema .esq-btn:disabled {
-  opacity: var(--opacidad-deshabilitado);
-  cursor: var(--cur-not-allowed);
-}
 
 .esq-ident {
   font-family: ui-monospace, monospace;
@@ -342,8 +262,6 @@
   text-decoration: underline dotted;             /* unión deducida, no es una FK real */
   text-underline-offset: 3px;
 }
-
-.esq-recargar { font-size: 16px; }
 
 /* ---------- DER (React Flow) ---------- */
 .admin-der .react-flow {

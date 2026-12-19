@@ -7,6 +7,45 @@ function sesionVencida(res, ruta) {
   }
 }
 
+// errores de validación de FastAPI/Pydantic (type → texto en castellano)
+const MOTIVOS = {
+  missing: "es obligatorio",
+  string_too_short: "no puede quedar vacío",
+  string_too_long: "es demasiado largo",
+  string_pattern_mismatch: "tiene un formato inválido",
+  int_parsing: "tiene que ser un número",
+  int_from_float: "tiene que ser un número entero",
+  greater_than_equal: "está fuera de rango",
+  less_than_equal: "está fuera de rango",
+  greater_than: "está fuera de rango",
+  less_than: "está fuera de rango",
+  bool_parsing: "tiene que ser sí o no",
+  date_from_datetime_parsing: "no es una fecha válida",
+  date_parsing: "no es una fecha válida",
+};
+
+function unError(e) {
+  const campo = (e.loc ?? []).filter((x) => x !== "body" && x !== "query").join(".");
+  const texto =
+    e.type === "value_error"
+      ? String(e.msg).replace(/^Value error, /, "") // los nuestros (CUIT, rango…) ya están en castellano
+      : (MOTIVOS[e.type] ?? e.msg);
+  return campo ? `${campo}: ${texto}` : texto;
+}
+
+/** Texto legible del error de la API: `detail` texto, lista de validación o el código HTTP. */
+function textoError(cuerpo, status) {
+  const d = cuerpo?.detail;
+  if (typeof d === "string") return d;
+  if (Array.isArray(d) && d.length) return d.map(unError).join(" · ");
+  return `HTTP ${status}`;
+}
+
+async function leerError(res) {
+  const cuerpo = await res.json().catch(() => null);
+  return new Error(textoError(cuerpo, res.status));
+}
+
 export async function get(ruta, params = {}) {
   const limpio = Object.fromEntries(
     Object.entries(params).filter(([, v]) => v !== "" && v != null),
@@ -15,12 +54,7 @@ export async function get(ruta, params = {}) {
   const res = await fetch(`${BASE_URL}${ruta}${qs ? `?${qs}` : ""}`);
 
   sesionVencida(res, ruta);
-  if (!res.ok) {
-    const cuerpo = await res.json().catch(() => null);
-    const d = cuerpo?.detail;
-    throw new Error(typeof d === "string" ? d : `HTTP ${res.status}`);
-  }
-
+  if (!res.ok) throw await leerError(res);
   return res.json();
 }
 
@@ -30,12 +64,9 @@ export async function post(ruta, cuerpo) {
     headers: { "Content-Type": "application/json" },
     body: cuerpo ? JSON.stringify(cuerpo) : undefined,
   });
-  const datos = await res.json().catch(() => null);
-  if (!res.ok) {
-    const d = datos?.detail;
-    throw new Error(typeof d === "string" ? d : `HTTP ${res.status}`);
-  }
-  return datos;
+  sesionVencida(res, ruta);
+  if (!res.ok) throw await leerError(res);
+  return res.json().catch(() => null);
 }
 
 export async function put(ruta, cuerpo) {
@@ -44,12 +75,9 @@ export async function put(ruta, cuerpo) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(cuerpo),
   });
-  const datos = await res.json().catch(() => null);
-  if (!res.ok) {
-    const d = datos?.detail;
-    throw new Error(typeof d === "string" ? d : `HTTP ${res.status}`);
-  }
-  return datos;
+  sesionVencida(res, ruta);
+  if (!res.ok) throw await leerError(res);
+  return res.json().catch(() => null);
 }
 
 const cache = new Map();
@@ -73,7 +101,7 @@ export function getCacheado(ruta, params = {}) {
   return cache.get(clave);
 }
 
-export function urlApi(ruta, params) {
+export function urlApi(ruta, params = {}) {
   const qs = new URLSearchParams(
     Object.entries(params).filter(
       ([, v]) => v !== "" && v != null && v !== false,
@@ -82,23 +110,22 @@ export function urlApi(ruta, params) {
   return `${BASE_URL}${ruta}?${qs}`;
 }
 
-export async function abrirStream(ruta, params, signal) {
-  const res = await fetch(urlApi(ruta, params), { signal });
+// `cuerpo` (opcional): si viene, el pedido es POST con ese JSON (selecciones que no entran en la URL)
+export async function abrirStream(ruta, params, signal, cuerpo) {
+  const res = await fetch(
+    urlApi(ruta, params),
+    cuerpo === undefined
+      ? { signal }
+      : {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cuerpo),
+          signal,
+        },
+  );
   sesionVencida(res, ruta);
-  if (!res.ok) {
-    const cuerpo = await res.json().catch(() => null);
-    throw new Error(cuerpo?.detail ?? `HTTP ${res.status}`);
-  }
+  if (!res.ok) throw await leerError(res);
   return res;
-}
-
-async function detalleError(r) {
-  try {
-    const d = await r.json();
-    return typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail);
-  } catch {
-    return `Error ${r.status}`;
-  }
 }
 
 async function pedir(metodo, ruta, cuerpo) {
@@ -109,7 +136,8 @@ async function pedir(metodo, ruta, cuerpo) {
       cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
     body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
   });
-  if (!r.ok) throw new Error(await detalleError(r));
+  sesionVencida(r, ruta);
+  if (!r.ok) throw await leerError(r);
   return r.status === 204 ? null : r.json();
 }
 
@@ -124,7 +152,8 @@ export async function descargar(ruta, cuerpo, nombre) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(cuerpo),
   });
-  if (!r.ok) throw new Error(await detalleError(r));
+  sesionVencida(r, ruta);
+  if (!r.ok) throw await leerError(r);
   const url = URL.createObjectURL(await r.blob());
   const a = document.createElement("a");
   a.href = url;
@@ -141,6 +170,7 @@ export async function subir(ruta, archivo) {
     headers: { "Content-Type": archivo.type || "application/octet-stream" },
     body: archivo,
   });
-  if (!r.ok) throw new Error(await detalleError(r));
+  sesionVencida(r, ruta);
+  if (!r.ok) throw await leerError(r);
   return r.json();
 }

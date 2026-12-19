@@ -80,6 +80,10 @@ def leer_esquema() -> EsquemaOut:
         if len(cols) != 1:
             continue
         pk = cols[0]
+        if not pk.startswith(
+            "ID"
+        ):  # "Nombre", "Codigo"…: demasiado comunes para deducir
+            continue
         for t in tablas:
             if t.tipo != "tabla" or t.nombre == ref_tabla or pks.get(t.nombre) == [pk]:
                 continue

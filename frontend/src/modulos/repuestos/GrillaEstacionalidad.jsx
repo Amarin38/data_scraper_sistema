@@ -1,3 +1,4 @@
+import Mensaje from "../../components/controles/Mensaje.jsx";
 import { fmt_numero } from "../../constants.js";
 
 const MESES = [
@@ -92,9 +93,9 @@ export default function GrillaEstacionalidad({ datos }) {
 
   if (!anios.length) {
     return (
-      <p className="vacio-grafico">
+      <Mensaje clase="vacio-grafico">
         Este repuesto no tiene consumo registrado en Megabus
-      </p>
+      </Mensaje>
     );
   }
 

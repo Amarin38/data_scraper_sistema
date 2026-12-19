@@ -15,6 +15,9 @@ import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { get } from "../../api/client.js";
 import { admin_esquema_ep, fmt_numero } from "../../constants.js";
 import { useTemaOscuro } from "../../hooks/useTemaOscuro.js";
+import Boton from "../controles/Boton.jsx";
+import Icono from "../controles/Icono.jsx";
+import Mensaje from "../controles/Mensaje.jsx";
 import { tam } from "./formato.js";
 
 const ANCHO = 260;
@@ -462,31 +465,26 @@ export default function PanelDer({ oculto }) {
             </span>
           ))}
         </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={soloClaves}
-          className={`admin-opcion${soloClaves ? " activa" : ""}`}
-          onClick={() => setSoloClaves((s) => !s)}
-        >
+        <Boton chico activo={soloClaves} onClick={() => setSoloClaves((s) => !s)}>
           Solo claves
-        </button>
-        <button
-          type="button"
-          onClick={() => setVersion((v) => v + 1)}
-          disabled={!grafo}
-        >
+        </Boton>
+        <Boton chico onClick={() => setVersion((v) => v + 1)} disabled={!grafo}>
           Reacomodar
-        </button>
-        <button type="button" onClick={cargar} disabled={cargando}>
-          {cargando ? "Cargando…" : "Recargar"}
-        </button>
+        </Boton>
+        <Boton
+          chico
+          icono={<Icono nombre="actualizar" />}
+          onClick={cargar}
+          disabled={cargando}
+        >
+          Recargar
+        </Boton>
       </header>
       <div className="admin-panel-cuerpo">
         {error ? (
-          <p className="admin-error">{error}</p>
+          <Mensaje tipo="error">{error}</Mensaje>
         ) : !grafo ? (
-          <p className="admin-vacio">Cargando…</p>
+          <Mensaje tipo="cargando" />
         ) : (
           <Lienzo
             key={`${soloClaves}-${version}`}

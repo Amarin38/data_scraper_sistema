@@ -1,6 +1,18 @@
 from datetime import date
 
-from sqlalchemy import Date, and_, delete, func, or_, select, true
+from sqlalchemy import (
+    Date,
+    Integer,
+    and_,
+    any_,
+    bindparam,
+    delete,
+    func,
+    or_,
+    select,
+    true,
+)
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Session
 
 from shared.core.enums import CabecerasEnum, TipoMovEnum
@@ -223,4 +235,55 @@ class FichaStockRepository(BaseRepository[FichaStockModel]):
             movimiento,
             fecha_desde,
             fecha_hasta,
+        )
+
+    # --- comparador: filas de varios repuestos (IDs en el body) -----------
+
+    def _stmt_por_ids(
+        self, ids, deposito, interno, movimiento, fecha_desde, fecha_hasta
+    ):
+        stmt = self._filtrar(
+            self._select_base(),
+            deposito,
+            None,
+            None,
+            interno,
+            movimiento,
+            fecha_desde,
+            fecha_hasta,
+        )
+        return stmt.where(
+            self.model.IDRepuesto == any_(bindparam("ids", ids, type_=ARRAY(Integer)))
+        )
+
+    def get_ficha_por_ids(
+        self,
+        db,
+        ids,
+        deposito,
+        interno,
+        movimiento,
+        fecha_desde,
+        fecha_hasta,
+        limit,
+        cursor_valor,
+        cursor_id,
+    ):
+        stmt = self._stmt_por_ids(
+            ids, deposito, interno, movimiento, fecha_desde, fecha_hasta
+        )
+        return self._paginar(
+            db,
+            stmt,
+            limit,
+            pk_col=("IDFichaStock", self.model.IDFichaStock),
+            valor_col=("FechaMov", self.model.FechaMov),
+            cursor=(cursor_id, cursor_valor),
+        )
+
+    def stmt_exportar_por_ids(
+        self, ids, deposito, interno, movimiento, fecha_desde, fecha_hasta
+    ):
+        return self._stmt_por_ids(
+            ids, deposito, interno, movimiento, fecha_desde, fecha_hasta
         )

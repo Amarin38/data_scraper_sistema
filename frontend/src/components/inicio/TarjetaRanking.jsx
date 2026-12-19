@@ -1,6 +1,6 @@
 import { Suspense, useState } from "react";
-import SelectorPildoras from "../botones/SelectorPildoras.jsx";
-import SelectorVista from "../botones/SelectorVista.jsx";
+import Pestanas from "../controles/Pestanas.jsx";
+import SelectorVista from "../controles/SelectorVista.jsx";
 import ListaRanking from "./ListaRanking.jsx";
 import TarjetaMicro from "./TarjetaMicro.jsx";
 import { opcionesVista } from "./vistas.js";
@@ -62,7 +62,8 @@ export default function TarjetaRanking({
   );
 
   const selector = opciones?.length ? (
-    <SelectorPildoras
+    <Pestanas
+      chico
       opciones={opciones}
       valor={actual.id}
       onCambio={setSel}

@@ -4,10 +4,12 @@ from fastapi import Cookie, Depends, HTTPException
 
 from legacy_api.deps import DB
 from legacy_api.security import leer_token
-from shared.core.enums import TipoUsuarioLoginEnum
+from shared.core.enums import SeccionEnum, TipoUsuarioLoginEnum
 from shared.db.models.usuario_model import UsuarioModel
+from shared.repositories.permisos_repository import secciones_de
 
 COOKIE = "token"
+T = TipoUsuarioLoginEnum
 
 
 def usuario_actual(
@@ -27,7 +29,7 @@ def usuario_actual(
 
 
 def requiere(*roles: TipoUsuarioLoginEnum):
-    """Dependencia que deja pasar solo a los roles indicados."""
+    """Deja pasar solo a los roles indicados (para lo fijo, como el Admin)."""
 
     def _chequeo(u: Annotated[UsuarioModel, Depends(usuario_actual)]) -> UsuarioModel:
         if u.TipoUser not in roles:
@@ -37,13 +39,32 @@ def requiere(*roles: TipoUsuarioLoginEnum):
     return _chequeo
 
 
-req_all = requiere(
-    TipoUsuarioLoginEnum.OWNER, TipoUsuarioLoginEnum.ADMIN, TipoUsuarioLoginEnum.USER
-)
-req_owner = requiere(TipoUsuarioLoginEnum.OWNER)
-req_admin = requiere(TipoUsuarioLoginEnum.OWNER, TipoUsuarioLoginEnum.ADMIN)
+def requiere_seccion(*secciones: SeccionEnum):
+    """Deja pasar si el rol tiene al menos una de las secciones (configurable en Admin → Permisos)."""
+
+    def _chequeo(
+        u: Annotated[UsuarioModel, Depends(usuario_actual)], db: DB
+    ) -> UsuarioModel:
+        if not secciones_de(db, u.TipoUser) & set(secciones):
+            raise HTTPException(403, "Sin permiso")
+        return u
+
+    return _chequeo
+
+
+S = SeccionEnum
+
+req_all = requiere(T.OWNER, T.ADMIN, T.USER)
+req_owner = requiere(T.OWNER)
+req_admin = requiere(T.OWNER, T.ADMIN)
+req_carga_garantias = requiere_seccion(S.GARANTIAS_CARGA)
+req_revision_garantias = requiere_seccion(S.GARANTIAS_REVISION)
+req_garantias = requiere_seccion(S.GARANTIAS_CARGA, S.GARANTIAS_REVISION)
 
 REQ_ALL = Annotated[UsuarioModel, Depends(req_all)]
 REQ_OWNER = Annotated[UsuarioModel, Depends(req_owner)]
 REQ_ADMIN = Annotated[UsuarioModel, Depends(req_admin)]
+REQ_CARGA_GARANTIAS = Annotated[UsuarioModel, Depends(req_carga_garantias)]
+REQ_REVISION_GARANTIAS = Annotated[UsuarioModel, Depends(req_revision_garantias)]
+REQ_GARANTIAS = Annotated[UsuarioModel, Depends(req_garantias)]
 USUARIO = Annotated[UsuarioModel, Depends(usuario_actual)]

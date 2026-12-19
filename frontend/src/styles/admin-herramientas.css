@@ -6,23 +6,6 @@
 .admin-resultado { grid-template-rows: minmax(0, 1fr); }
 
 /* los controles ahora viven en la barra del editor (antes en .admin-barra) */
-.admin-panel-cab .admin-modo.activa {
-  background: var(--rojo-suave);
-  border-color: var(--rojo-borde);
-  color: var(--rojo-texto);
-  font-weight: 600;
-}
-
-.admin-panel-cab .admin-ejecutar {
-  background: var(--acento);
-  border-color: var(--acento);
-  color: var(--texto-sobre-acento);
-}
-
-.admin-panel-cab .admin-ejecutar:hover:not(:disabled) {
-  background: var(--acento-fuerte);
-  border-color: var(--acento-fuerte);
-}
 
 .admin-panel-cab .admin-atajo {
   letter-spacing: normal;
@@ -32,18 +15,6 @@
 .admin-aviso { color: var(--cartel-error-texto); }
 
 /* ---------- pestañas del panel derecho ---------- */
-.admin-panel-cab .admin-pestana {
-  border-color: transparent;
-  background: transparent;
-  color: var(--texto-suave);
-}
-
-.admin-panel-cab .admin-pestana.activa {
-  background: var(--acento-suave);
-  border-color: var(--acento);
-  color: var(--acento-claro);
-  font-weight: 600;
-}
 
 .admin-lateral-vista {
   min-width: 0;
@@ -63,12 +34,6 @@
   margin: 8px 10px;
 }
 
-.esq-herramientas .admin-buscar {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
 /* historial y guardadas */
 .lat-panel {
   min-height: 0;
@@ -81,12 +46,6 @@
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-}
-
-.lat-barra .admin-buscar {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
 }
 
 .lat-barra button,
@@ -185,28 +144,6 @@
 
 .admin-herr-salud .ancha { grid-column: 1 / -1; }
 
-.admin-kpis {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.admin-kpi {
-  display: grid;
-  gap: 2px;
-  padding: 8px 12px;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-medio);
-  background: var(--sup2);
-}
-
-.admin-kpi span {
-  font-size: var(--fs-chico);
-  color: var(--texto-tenue);
-}
-
-.admin-kpi strong { color: var(--texto-fuerte); }
-
 .admin-tarjeta {
   min-height: 0;
   overflow: hidden;
@@ -216,7 +153,7 @@
   border-radius: var(--radio-medio);
 }
 
-.admin-tarjeta h3 {
+.tarjeta-cab-gen {
   margin: 0;
   padding: 6px 12px;
   background: var(--sup2);
@@ -284,9 +221,7 @@
   text-align: right;
 }
 
-.admin-tab button,
-.admin-tab select,
-.admin-tab input {
+.admin-tab button {
   height: var(--alto-campo-chico);
   padding: 0 8px;
   font-size: var(--fs-chico);
@@ -298,33 +233,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-.admin-form input,
-.admin-form select,
-.admin-tab input,
-.admin-tab select {
-  box-sizing: border-box;
-  border: 1px solid var(--borde-control);
-  border-radius: var(--radio-medio);
-  background: var(--sup);
-  color: var(--texto-campo);
-}
-
-.admin-form input,
-.admin-form select {
-  height: var(--alto-campo-chico);
-  padding: 0 8px;
-  font-size: var(--fs-campo);
-}
-
-.admin-form input:focus,
-.admin-form select:focus,
-.admin-tab input:focus,
-.admin-tab select:focus {
-  outline: none;
-  border-color: var(--acento);
-  box-shadow: 0 0 0 3px var(--acento-anillo);
 }
 
 .admin-nota {
@@ -350,24 +258,6 @@
 
 /* ---------- pulido ---------- */
 /* pestañas como control segmentado */
-.admin-barra .admin-vistas {
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-medio);
-  background: var(--sup2);
-}
-
-.admin-barra .admin-vistas button {
-  height: var(--alto-campo-chico);
-  padding: 0 14px;
-  border-color: transparent;
-  background: transparent;
-  font-size: var(--fs-campo);
-  color: var(--texto-suave);
-}
-
-.admin-barra .admin-vistas button:hover:not(.activa) { background: var(--hover-fila); }
 
 /* las columnas anchas ocupan el espacio; el resto se ajusta a su contenido */
 .admin-tab th:not(.crece):not(.sql),
@@ -389,13 +279,6 @@
 .admin-tab td { padding: 7px 12px; }
 
 /* KPI más claros */
-.admin-kpi span {
-  font-size: 10px;
-  letter-spacing: var(--espaciado-mayusculas);
-  text-transform: uppercase;
-}
-
-.admin-kpi strong { font-size: 15px; }
 
 /* salud: la tabla de conexiones se ajusta a su contenido y las otras dos usan el resto */
 
@@ -417,20 +300,20 @@
 }
 
 /* tarjetas de las pestañas combinadas (cabecera con estado y botón) */
-.admin-tarjeta h3 {
+.tarjeta-cab-gen {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.admin-tarjeta h3 .admin-estado,
-.admin-tarjeta h3 button {
+.tarjeta-cab-gen .admin-estado,
+.tarjeta-cab-gen button {
   letter-spacing: normal;
   font-weight: 400;
   text-transform: none;
 }
 
-.admin-tarjeta h3 .admin-estado { margin-left: auto; }
+.tarjeta-cab-gen .admin-estado { margin-left: auto; }
 
 .admin-tarjeta-cuerpo {
   box-sizing: border-box;

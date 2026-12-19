@@ -2,9 +2,11 @@ import { useState } from "react";
 import { borrar, post } from "../../api/client.js";
 import { admin_conexiones_ep, admin_salud_ep } from "../../constants.js";
 import { useAdminDatos } from "../../hooks/useAdminDatos.js";
+import Boton from "../controles/Boton.jsx";
+import Datos from "../controles/Datos.jsx";
+import TablaSimple from "../controles/TablaSimple.jsx";
+import Tarjeta from "../controles/Tarjeta.jsx";
 import { duracion, fecha, numero, tam } from "./formato.js";
-import PanelAdmin from "./PanelAdmin.jsx";
-import TablaSimple from "./TablaSimple.jsx";
 
 export default function PanelSalud() {
   const { datos, error, cargando, recargar } = useAdminDatos(admin_salud_ep);
@@ -32,7 +34,8 @@ export default function PanelSalud() {
     );
 
   return (
-    <PanelAdmin
+    <Tarjeta
+      marco
       titulo="Salud de la base"
       estado={
         aviso ??
@@ -41,13 +44,13 @@ export default function PanelSalud() {
           : "")
       }
       acciones={
-        <button
-          type="button"
+        <Boton
+          chico
           onClick={cerrarInactivas}
           title="Cierra las conexiones inactivas hace más de 5 minutos"
         >
           Cerrar inactivas
-        </button>
+        </Boton>
       }
       error={error}
       listo={!!datos}
@@ -56,37 +59,20 @@ export default function PanelSalud() {
     >
       {() => (
         <div className="admin-herr-salud">
-          <div className="admin-kpis ancha">
-            <div className="admin-kpi">
-              <span>Base</span>
-              <strong>{datos.base}</strong>
-            </div>
-            <div className="admin-kpi">
-              <span>Tamaño</span>
-              <strong>{tam(datos.bytes_base)}</strong>
-            </div>
-            <div className="admin-kpi">
-              <span>Conexiones</span>
-              <strong>
-                {datos.conexiones.length} / {datos.max_conexiones}
-              </strong>
-            </div>
-            <div className="admin-kpi">
-              <span>shared_buffers</span>
-              <strong>{datos.shared_buffers}</strong>
-            </div>
-            <div className="admin-kpi">
-              <span>work_mem</span>
-              <strong>{datos.work_mem}</strong>
-            </div>
-            <div className="admin-kpi">
-              <span>PostgreSQL</span>
-              <strong>{datos.version}</strong>
-            </div>
-          </div>
+          <Datos
+            chico
+            clase="ancha"
+            items={[
+              ["Base", datos.base],
+              ["Tamaño", tam(datos.bytes_base)],
+              ["Conexiones", `${datos.conexiones.length} / ${datos.max_conexiones}`],
+              ["shared_buffers", datos.shared_buffers],
+              ["work_mem", datos.work_mem],
+              ["PostgreSQL", datos.version],
+            ]}
+          />
 
-          <section className="admin-tarjeta ancha">
-            <h3>Conexiones</h3>
+          <Tarjeta titulo="Conexiones" clase="ancha">
             <TablaSimple
               clave={(c) => c.pid}
               vacio="No hay otras conexiones"
@@ -112,17 +98,16 @@ export default function PanelSalud() {
                   clase: "acciones",
                   render: (c) =>
                     c.estado === "idle" && (
-                      <button type="button" onClick={() => cerrar(c.pid)}>
+                      <Boton chico variante="peligro" onClick={() => cerrar(c.pid)}>
                         Cerrar
-                      </button>
+                      </Boton>
                     ),
                 },
               ]}
             />
-          </section>
+          </Tarjeta>
 
-          <section className="admin-tarjeta">
-            <h3>Tablas más grandes</h3>
+          <Tarjeta titulo="Tablas más grandes">
             <TablaSimple
               clave={(t) => t.tabla}
               filas={datos.tablas}
@@ -145,10 +130,9 @@ export default function PanelSalud() {
                 },
               ]}
             />
-          </section>
+          </Tarjeta>
 
-          <section className="admin-tarjeta">
-            <h3>Índices sin uso</h3>
+          <Tarjeta titulo="Índices sin uso">
             <TablaSimple
               clave={(i) => i.indice}
               vacio="No hay índices sin uso"
@@ -159,9 +143,9 @@ export default function PanelSalud() {
                 { titulo: "Tamaño", render: (i) => tam(i.bytes), clase: "num" },
               ]}
             />
-          </section>
+          </Tarjeta>
         </div>
       )}
-    </PanelAdmin>
+    </Tarjeta>
   );
 }

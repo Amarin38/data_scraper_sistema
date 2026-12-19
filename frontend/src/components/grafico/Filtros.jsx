@@ -1,14 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import CampoFecha from "../external/CampoFecha.jsx";
-
-function Campo({ titulo, clase = "", children }) {
-  return (
-    <label className={`filtro ${clase}`.trim()}>
-      {titulo && <span className="filtro-titulo">{titulo}</span>}
-      {children}
-    </label>
-  );
-}
+import CampoDecimal from "../controles/CampoDecimal.jsx";
+import CampoFecha from "../controles/CampoFecha.jsx";
+import CampoTexto from "../controles/CampoTexto.jsx";
+import Casilla from "../controles/Casilla.jsx";
+import Desplegable from "../controles/Desplegable.jsx";
 
 function errorNumero(f, valores) {
   if (f.tipo !== "numero") return null;
@@ -110,34 +105,24 @@ export default function Filtros({ config = [], onCambio }) {
           {g.items.map((f) => {
             if (f.tipo === "opciones")
               return (
-                <Campo key={f.campo} titulo={f.etiqueta}>
-                  <select
-                    value={valores[f.campo]}
-                    onChange={(e) => poner(f.campo, e.target.value)}
-                  >
-                    {f.lista.map(([valor, texto]) => (
-                      <option key={valor} value={valor}>
-                        {texto}
-                      </option>
-                    ))}
-                  </select>
-                </Campo>
+                <Desplegable
+                  key={f.campo}
+                  titulo={f.etiqueta}
+                  valor={valores[f.campo]}
+                  onCambio={(v) => poner(f.campo, v)}
+                  opciones={f.lista}
+                />
               );
             if (f.tipo === "select")
               return (
-                <Campo key={f.campo} titulo={f.etiqueta}>
-                  <select
-                    value={valores[f.campo]}
-                    onChange={(e) => poner(f.campo, e.target.value)}
-                  >
-                    <option value="">{f.placeholder ?? "Todos"}</option>
-                    {(opciones[f.campo] ?? []).map((o) => (
-                      <option key={o} value={o}>
-                        {o}
-                      </option>
-                    ))}
-                  </select>
-                </Campo>
+                <Desplegable
+                  key={f.campo}
+                  titulo={f.etiqueta}
+                  valor={valores[f.campo]}
+                  onCambio={(v) => poner(f.campo, v)}
+                  opciones={(opciones[f.campo] ?? []).map((o) => [o, o])}
+                  vacio={f.placeholder ?? "Todos"}
+                />
               );
             if (f.tipo === "fecha")
               return (
@@ -145,7 +130,8 @@ export default function Filtros({ config = [], onCambio }) {
                   key={f.campo}
                   titulo={f.etiqueta}
                   valor={valores[f.campo]}
-                  min={f.desde}
+                  min={(f.mayorOIgualQue && valores[f.mayorOIgualQue]) || f.desde}
+                  max={(f.menorOIgualQue && valores[f.menorOIgualQue]) || undefined}
                   alinear="derecha"
                   onCommit={(v) => poner(f.campo, v)}
                 />
@@ -154,97 +140,41 @@ export default function Filtros({ config = [], onCambio }) {
               return (
                 <div key={f.campo} className="checks-filtro">
                   {f.lista.map((c) => (
-                    <label key={c.campo} className="check-filtro">
-                      <input
-                        type="checkbox"
-                        checked={valores[c.campo]}
-                        onChange={(e) => poner(c.campo, e.target.checked)}
-                      />
-                      {c.etiqueta}
-                    </label>
+                    <Casilla
+                      key={c.campo}
+                      etiqueta={c.etiqueta}
+                      marcado={valores[c.campo]}
+                      onCambio={(v) => poner(c.campo, v)}
+                    />
                   ))}
                 </div>
               );
-            if (f.tipo === "numero") {
-              const error = errorNumero(f, valores);
-              const paso = (delta) => {
-                let n =
-                  Math.round((Number(valores[f.campo] || 0) + delta) * 10) / 10;
-                if (n < 0) n = 0;
-                if (f.max != null && n > f.max) n = f.max;
-                poner(f.campo, String(n));
-              };
+            if (f.tipo === "numero")
               return (
-                <Campo key={f.campo} titulo={f.etiqueta} clase="filtro-num">
-                  <div
-                    className="num-caja"
-                    aria-invalid={error ? "true" : undefined}
-                  >
-                    <input
-                      type="number"
-                      min="0"
-                      max={f.max}
-                      step="0.5"
-                      value={valores[f.campo]}
-                      onChange={(e) => poner(f.campo, e.target.value)}
-                      onBlur={() => {
-                        if (valores[f.campo] === "" && f.porDefecto)
-                          poner(f.campo, f.porDefecto());
-                      }}
-                    />
-                    <div className="num-pasos">
-                      <button
-                        type="button"
-                        tabIndex={-1}
-                        aria-label="Subir"
-                        onClick={() => paso(0.5)}
-                      >
-                        <svg
-                          width="8"
-                          height="8"
-                          viewBox="0 0 8 8"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M1 5.5 4 2.5 7 5.5" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        tabIndex={-1}
-                        aria-label="Bajar"
-                        onClick={() => paso(-0.5)}
-                      >
-                        <svg
-                          width="8"
-                          height="8"
-                          viewBox="0 0 8 8"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M1 2.5 4 5.5 7 2.5" />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                  {error && <span className="campo-error">{error}</span>}
-                </Campo>
-              );
-            }
-            return (
-              <Campo key={f.campo} titulo={f.etiqueta}>
-                <input
-                  value={valores[f.campo]}
-                  placeholder={f.placeholder}
-                  onChange={(e) => poner(f.campo, e.target.value)}
+                <CampoDecimal
+                  key={f.campo}
+                  titulo={f.etiqueta}
+                  clase="filtro-num"
+                  valor={valores[f.campo]}
+                  onCambio={(v) => poner(f.campo, v)}
+                  max={f.max}
+                  paso={0.5}
+                  error={errorNumero(f, valores)}
+                  onBlur={() => {
+                    if (valores[f.campo] === "" && f.porDefecto)
+                      poner(f.campo, f.porDefecto());
+                  }}
                 />
-              </Campo>
+              );
+            return (
+              <CampoTexto
+                key={f.campo}
+                titulo={f.etiqueta}
+                clase={f.clase}
+                valor={valores[f.campo]}
+                onCambio={(v) => poner(f.campo, v)}
+                placeholder={f.placeholder}
+              />
             );
           })}
         </div>

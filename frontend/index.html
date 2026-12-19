@@ -5,7 +5,14 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
-      try { if (localStorage.getItem("tema") === "oscuro" && !location.pathname.startsWith("/login")) document.documentElement.dataset.tema = "oscuro"; } catch (e) {}
+      // tema y color del último usuario, antes de pintar (después AuthContext pone los del servidor)
+      try {
+        if (!location.pathname.startsWith("/login")) {
+          var r = document.documentElement, a = localStorage.getItem("acento");
+          if (localStorage.getItem("tema") === "oscuro") r.dataset.tema = "oscuro";
+          if (a && a !== "azul") r.dataset.acento = a;
+        }
+      } catch (e) {}
     </script>
     <title>Estadísticas Dota</title>
   </head>

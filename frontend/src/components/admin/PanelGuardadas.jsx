@@ -2,18 +2,25 @@ import { useState } from "react";
 import { borrar, post } from "../../api/client.js";
 import { admin_consultas_ep } from "../../constants.js";
 import { useAdminDatos } from "../../hooks/useAdminDatos.js";
+import Boton from "../controles/Boton.jsx";
+import BotonBorrar from "../controles/BotonBorrar.jsx";
+import CampoTexto from "../controles/CampoTexto.jsx";
+import Formulario from "../controles/Formulario.jsx";
+import Icono from "../controles/Icono.jsx";
+import Mensaje from "../controles/Mensaje.jsx";
 
 export default function PanelGuardadas({ obtenerSql, onCargar }) {
   const { datos, error, recargar } = useAdminDatos(admin_consultas_ep);
   const [nombre, setNombre] = useState("");
+  const [version, setVersion] = useState(0); // remonta el formulario al guardar (limpia errores)
   const [fallo, setFallo] = useState(null);
 
-  async function guardar(e) {
-    e.preventDefault();
+  async function guardar() {
     setFallo(null);
     try {
       await post(admin_consultas_ep, { nombre, sql: obtenerSql() });
       setNombre("");
+      setVersion((v) => v + 1);
       recargar();
     } catch (err) {
       setFallo(err.message);
@@ -30,45 +37,45 @@ export default function PanelGuardadas({ obtenerSql, onCargar }) {
     }
   }
 
+  let cuerpo;
+  if (error || fallo) cuerpo = <Mensaje tipo="error">{error ?? fallo}</Mensaje>;
+  else if (!datos) cuerpo = <Mensaje tipo="cargando" />;
+  else if (datos.length === 0) cuerpo = <Mensaje>No hay consultas guardadas</Mensaje>;
+  else
+    cuerpo = (
+      <ul className="lat-lista">
+        {datos.map((c) => (
+          <li key={c.id} className="lat-item">
+            <strong className="esq-nombre">{c.nombre}</strong>
+            <pre className="lat-sql">{c.sql}</pre>
+            <div className="lat-acciones">
+              <Boton chico icono={<Icono nombre="cargar" />} onClick={() => onCargar(c.sql)}>
+                Cargar
+              </Boton>
+              <BotonBorrar onConfirmar={() => quitar(c.id)} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
+
   return (
     <div className="lat-panel">
-      <form className="lat-barra" onSubmit={guardar}>
-        <input
-          className="admin-buscar"
-          value={nombre}
-          onChange={(e) => setNombre(e.target.value)}
+      <Formulario key={version} className="lat-barra" onEnviar={guardar}>
+        <CampoTexto
+          clase="lat-nombre"
+          valor={nombre}
+          onCambio={setNombre}
           placeholder="Nombre para guardar la consulta actual"
-          maxLength={100}
-          required
+          aria-label="Nombre de la consulta"
+          requerido
+          maxLargo={100}
         />
-        <button type="submit" disabled={!nombre.trim()}>
+        <Boton chico type="submit" icono={<Icono nombre="guardar" />} disabled={!nombre.trim()}>
           Guardar
-        </button>
-      </form>
-      {error || fallo ? (
-        <p className="admin-error">{error ?? fallo}</p>
-      ) : !datos ? (
-        <p className="admin-vacio">Cargando…</p>
-      ) : datos.length === 0 ? (
-        <p className="admin-vacio">No hay consultas guardadas</p>
-      ) : (
-        <ul className="lat-lista">
-          {datos.map((c) => (
-            <li key={c.id} className="lat-item">
-              <strong className="esq-nombre">{c.nombre}</strong>
-              <pre className="lat-sql">{c.sql}</pre>
-              <div className="lat-acciones">
-                <button type="button" onClick={() => onCargar(c.sql)}>
-                  Cargar
-                </button>
-                <button type="button" onClick={() => quitar(c.id)}>
-                  Borrar
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+        </Boton>
+      </Formulario>
+      {cuerpo}
     </div>
   );
 }

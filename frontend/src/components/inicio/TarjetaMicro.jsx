@@ -1,4 +1,4 @@
-import EstadoCarga from "../loading/EstadoCarga.jsx";
+import EstadoCarga from "../controles/EstadoCarga.jsx";
 import IconoPanel from "./IconoPanel.jsx";
 
 export default function TarjetaMicro({

@@ -1,4 +1,4 @@
-from sqlalchemy import Select, Text, cast, func, literal_column, select
+from sqlalchemy import Text, cast, func, literal_column, select
 from sqlalchemy.orm import Session
 
 from shared.db.models.repuesto_model import RepuestoModel

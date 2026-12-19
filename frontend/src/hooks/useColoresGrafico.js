@@ -10,6 +10,10 @@ const VARIABLES = {
   sup: "--sup",
   fondo: "--pop-fondo",
   borde: "--pop-borde",
+  serie1: "--serie-1",
+  serie2: "--serie-2",
+  serie3: "--serie-3",
+  serie4: "--serie-4",
 };
 
 const leer = () => {

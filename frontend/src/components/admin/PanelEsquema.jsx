@@ -1,6 +1,11 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import { get } from "../../api/client.js";
 import { admin_esquema_ep } from "../../constants.js";
+import Badge from "../controles/Badge.jsx";
+import Boton from "../controles/Boton.jsx";
+import CampoTexto from "../controles/CampoTexto.jsx";
+import Icono from "../controles/Icono.jsx";
+import Mensaje from "../controles/Mensaje.jsx";
 import { numero, tam } from "./formato.js";
 
 // los nombres con mayúsculas o símbolos van entre comillas, como exige PostgreSQL
@@ -115,20 +120,20 @@ export default memo(function PanelEsquema({ onInsertar, onConsultar }) {
         >
           <summary>
             <span className="esq-nombre">{t.nombre}</span>
-            {t.tipo !== "tabla" && <span className="badge neutro">vista</span>}
+            {t.tipo !== "tabla" && <Badge>vista</Badge>}
             <span className="esq-filas" title="Filas estimadas">
               {t.tipo === "tabla" ? numero(t.filas_estimadas) : ""}
             </span>
-            <button
-              type="button"
-              className="esq-ver"
+            <Boton
+              chico
+              clase="esq-ver"
               onClick={(e) => {
                 e.preventDefault();
                 onConsultar(`SELECT * FROM ${ident(t.nombre)} LIMIT 100`);
               }}
             >
               Ver
-            </button>
+            </Boton>
           </summary>
 
           <ul className="esq-columnas">
@@ -136,23 +141,23 @@ export default memo(function PanelEsquema({ onInsertar, onConsultar }) {
               const fk = salen.find((r) => r.columna === c.nombre);
               return (
                 <li key={c.nombre} className="esq-col">
-                  <button
-                    type="button"
-                    className="esq-btn esq-ident"
+                  <Boton
+                    variante="enlace"
+                    clase="esq-ident"
                     title="Insertar en la consulta"
                     onClick={() => onInsertar(ident(c.nombre))}
                   >
                     {c.nombre}
-                  </button>
-                  {c.pk && <span className="badge neutro">PK</span>}
+                  </Boton>
+                  {c.pk && <Badge>PK</Badge>}
                   <span className="esq-tipo">
                     {c.tipo}
                     {c.acepta_nulos ? "" : " · no nulo"}
                   </span>
                   {fk && (
-                    <button
-                      type="button"
-                      className={`esq-btn esq-rel${fk.real ? "" : " deducida"}`}
+                    <Boton
+                      variante="enlace"
+                      clase={`esq-rel${fk.real ? "" : " deducida"}`}
                       title={
                         fk.real
                           ? "Clave foránea"
@@ -161,7 +166,7 @@ export default memo(function PanelEsquema({ onInsertar, onConsultar }) {
                       onClick={() => irA(fk.ref_tabla)}
                     >
                       → {fk.ref_tabla}.{fk.ref_columna}
-                    </button>
+                    </Boton>
                   )}
                 </li>
               );
@@ -172,14 +177,14 @@ export default memo(function PanelEsquema({ onInsertar, onConsultar }) {
             <div className="esq-usada">
               <span className="esq-tipo">Usada por</span>
               {entran.map((r) => (
-                <button
+                <Boton
                   key={`${r.tabla}.${r.columna}`}
-                  type="button"
-                  className={`esq-btn esq-rel${r.real ? "" : " deducida"}`}
+                  variante="enlace"
+                  clase={`esq-rel${r.real ? "" : " deducida"}`}
                   onClick={() => irA(r.tabla)}
                 >
                   {r.tabla}.{r.columna}
-                </button>
+                </Boton>
               ))}
             </div>
           )}
@@ -195,29 +200,28 @@ export default memo(function PanelEsquema({ onInsertar, onConsultar }) {
   return (
     <div className="admin-panel-cuerpo esq-cuerpo">
       <div className="esq-herramientas">
-        <input
-          className="admin-buscar"
-          type="search"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
+        <CampoTexto
+          clase="esq-buscar"
+          tipo="search"
+          valor={busqueda}
+          onCambio={setBusqueda}
           placeholder="Buscar tabla o columna…"
+          aria-label="Buscar tabla o columna"
         />
-        <button
-          type="button"
-          className="esq-btn esq-recargar"
+        <Boton
+          chico
+          icono={<Icono nombre="actualizar" />}
           onClick={recargar}
           disabled={cargando}
           aria-label="Actualizar esquema"
           title="Actualizar"
-        >
-          ↻
-        </button>
+        />
       </div>
 
       {error ? (
-        <p className="admin-error">{error}</p>
+        <Mensaje tipo="error">{error}</Mensaje>
       ) : !datos ? (
-        <p className="admin-vacio">Cargando…</p>
+        <Mensaje tipo="cargando" />
       ) : (
         <ul className="esq-lista">
           {GRUPOS.map(([clave, titulo]) => {

@@ -16,21 +16,7 @@
   box-shadow: var(--sombra-suave);
 }
 
-.filtros input:not([type="checkbox"]),
-.filtros select {
-  font: inherit;
-  font-size: var(--fs-campo);
-  height: var(--alto-campo);
-  box-sizing: border-box;
-  padding: 0 12px;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-medio);
-  background-color: var(--sup2);
-  color: var(--texto-color-prin);
-  transition: border-color var(--t-rapida), box-shadow var(--t-rapida), background-color var(--t-rapida);
-}
-
-.filtros select { max-width: 100%; field-sizing: content; }
+/* campos: los de la barra y los de cualquier formulario con .campos (ej. garantías) */
 
 /* flecha del select: la dibuja flecha.css; acá solo la posición */
 .filtro > select {
@@ -47,20 +33,7 @@
 }
 
 /* foco unificado: mismo aspecto que la caja numérica */
-.filtros input:not([type="checkbox"]):focus,
-.filtros select:focus {
-  outline: none;
-  background-color: var(--sup);
-  border-color: var(--acento);
-  box-shadow: 0 0 0 3px var(--acento-anillo);
-}
 
-.filtros .fecha-caja input:not([type="checkbox"]):focus {
-  outline: none;
-  box-shadow: none;
-}
-
-.filtros select,
 .num-pasos button { cursor: var(--cur-pointer); }
 
 /* ---------- cada filtro: título arriba, control debajo ---------- */
@@ -131,7 +104,13 @@
   gap: var(--gap-filtros);
   flex: 1 1 auto;
 }
-.filtros-grupo-der { flex: none; margin-left: auto; }
+/* el de búsqueda se lleva casi todo el espacio libre (1000 a 1) cuando comparten renglón;
+   si el de mín/máx baja a su propio renglón, ocupa todo el ancho y sus campos se reparten */
+.filtros-grupo { flex-grow: 1000; }
+.filtros-grupo-der { flex: 1 1 auto; }
+.filtros-grupo-der > .filtro { flex: 1 1 auto; }
+.filtros-grupo-der > .filtro-num { flex: 1 1 120px; }   /* mide 120 px; crece solo si sobra lugar */
+.filtros-grupo-der > .check-filtro { flex: none; }
 
 /* escritorio: cada grupo es su propia tarjeta; la barra solo los reparte */
 @media (min-width: 641px) {
@@ -172,7 +151,7 @@
   display: flex;
   align-items: center;
   width: 100%;
-  height: var(--alto-campo-chico);
+  height: var(--alto-campo);
   box-sizing: border-box;
   border: 1px solid var(--borde);
   border-radius: var(--radio-medio);
@@ -185,14 +164,13 @@
   flex: 1;
   min-width: 0;
   height: 100%;
-  padding: 0 8px;
+  padding: 0 12px;
   border: none;
   outline: none;
   background: transparent;
   font: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--texto-campo);
+  font-size: var(--fs-campo);
+  color: var(--texto-color-prin);
 }
 .fecha-caja input::placeholder { color: var(--texto-suave); font-weight: 400; }
 .fecha-caja button {
@@ -263,20 +241,6 @@
 
 /* ---------- el calendario dentro de la barra de filtros ---------- */
 /* sin tarjeta, igual que los demás controles */
-.filtros .selector-fecha {
-  padding: 0;
-  border: none;
-  box-shadow: none;
-  background: transparent;
-}
-.filtros .fecha-caja { height: var(--alto-campo); }
-.filtros .fecha-caja input:not([type="checkbox"]) {
-  height: 100%;
-  padding: 0 8px;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-}
 
 .num-caja {
   display: flex;
@@ -289,19 +253,6 @@
 }
 .num-caja:focus-within { background: var(--sup); border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-anillo); }
 .num-caja[aria-invalid="true"] { border-color: var(--rojo); background: var(--rojo-suave); }
-
-.filtros .num-caja input:not([type="checkbox"]) {
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  padding: 0 10px;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-}
-
-.filtros .num-caja input:focus,
-.filtros .num-caja input:focus-visible { outline: none; box-shadow: none; }
 
 /* ancho fijo: el mensaje no estira el campo */
 .filtro-num { position: relative; flex: none; width: 120px; }
@@ -366,27 +317,25 @@
 
 /* select personalizable: la lista abierta también muestra la manito (Chrome/Edge) */
 @media (hover: hover) and (pointer: fine) {
-  @supports (appearance: base-select) {
-    .filtros select,
-    .filtros select::picker(select) { appearance: base-select; }
-    .filtros select { align-items: center; gap: 10px; }
-
-    .filtros select::picker(select) {
-      padding: 4px;
-      margin-top: 4px;
-      border: 1px solid var(--borde);
-      border-radius: var(--radio-medio);
-      background: var(--sup);
-      box-shadow: var(--sombra-lista);
-    }
-    .filtros select option {
-      padding: 6px 10px;
-      border-radius: var(--radio-chico);
-      font-size: var(--fs-campo);
-      cursor: var(--cur-pointer);
-    }
-    .filtros select option:hover { background: var(--acento-suave); }
-    .filtros select option:checked { font-weight: 600; }
-    .filtros select::picker-icon { display: none; }   /* la flecha es el pseudo-elemento ::after de .filtro */
+  @supports (appearance: base-select) {   /* la flecha es el pseudo-elemento ::after de .filtro */
   }
 }
+
+/* caja numérica (CampoDecimal): el input va sin borde propio, la caja es el control */
+.num-caja input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px;
+  border: none;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--texto-color-prin);
+  font: inherit;
+  font-size: var(--fs-campo);
+}
+
+/* en la barra de filtros los desplegables miden lo que su texto */
+.filtros select.control { max-width: 100%; field-sizing: content; }

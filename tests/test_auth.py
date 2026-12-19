@@ -1,5 +1,5 @@
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
@@ -16,7 +16,7 @@ def _atributos(set_cookie: str) -> list[str]:
 
 
 def _token(clave: str, sub, delta: timedelta) -> str:
-    ahora = datetime.now(timezone.utc)
+    ahora = datetime.now(UTC)
     payload = {"sub": str(sub), "tipo": "User", "iat": ahora, "exp": ahora + delta}
     return jwt.encode(payload, clave, algorithm="HS256")
 
@@ -34,7 +34,7 @@ def test_get_sin_sesion_da_401(anon, ruta):
 def test_login_ok_setea_cookie_segura_y_no_expone_el_token(anon, credenciales):
     r = anon.post("/auth/login", json=credenciales)
     assert r.status_code == 200
-    assert set(r.json()) == {"user", "tipo", "modo_noche"}
+    assert set(r.json()) == {"user", "tipo", "modo_noche", "acento", "secciones"}
     attrs = _atributos(r.headers["set-cookie"])
     assert attrs[0].startswith("token=")
     assert "httponly" in attrs and "samesite=lax" in attrs

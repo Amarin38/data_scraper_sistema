@@ -1,4 +1,5 @@
 import { memo, useState } from "react";
+import Pestanas from "../controles/Pestanas.jsx";
 import PanelEsquema from "./PanelEsquema.jsx";
 import PanelGuardadas from "./PanelGuardadas.jsx";
 import PanelHistorial from "./PanelHistorial.jsx";
@@ -19,19 +20,14 @@ export default memo(function Lateral({
   const [vista, setVista] = useState("esquema");
   return (
     <>
-      <header className="admin-panel-cab" role="tablist">
-        {PESTANAS.map(([clave, titulo]) => (
-          <button
-            key={clave}
-            type="button"
-            role="tab"
-            aria-selected={vista === clave}
-            className={`admin-pestana${vista === clave ? " activa" : ""}`}
-            onClick={() => setVista(clave)}
-          >
-            {titulo}
-          </button>
-        ))}
+      <header className="admin-panel-cab">
+        <Pestanas
+          chico
+          opciones={PESTANAS}
+          valor={vista}
+          onCambio={setVista}
+          etiqueta="Panel de la consola"
+        />
       </header>
       <div className="admin-lateral-vista" hidden={vista !== "esquema"}>
         <PanelEsquema onInsertar={onInsertar} onConsultar={onConsultar} />

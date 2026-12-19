@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import Boton from "../controles/Boton.jsx";
+import Icono from "../controles/Icono.jsx";
 import { BLOQUES, NCOL } from "../../hooks/planificar.js";
 
 const MIN_COLUMNAS = 2;
@@ -270,25 +272,17 @@ export default function Celda({
       {children}
       {editando && (
         <>
-          <button
-            type="button"
-            className="celda-quitar"
+          <Boton
+            chico
+            variante="peligro"
+            clase="celda-quitar"
+            icono={<Icono nombre="cerrar" />}
             aria-label={`Quitar ${titulo ?? "panel"}`}
             title="Quitar panel"
             onClick={() => onQuitar(id)}
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
             Quitar
-          </button>
+          </Boton>
           <span
             className="celda-asa"
             title="Arrastrá para mover la tarjeta"

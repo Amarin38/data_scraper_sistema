@@ -1,4 +1,5 @@
-from enum import Enum, auto, StrEnum
+from enum import Enum, StrEnum, auto
+
 from strenum import LowercaseStrEnum
 
 
@@ -50,7 +51,7 @@ CABECERAS_EXTERNAS = {
     "SAES": "SAES",
     "BARRAGAN": "Barragan",
     "EXPRESO_QUILMES": "Expreso Quilmes",
-    "MEGACAR": "Megacar S.A.",
+    "MEGACAR": "Megacar",
     "GOMERIA": "Gomeria Central",
 }
 
@@ -70,6 +71,13 @@ class EstadoResolucionEnum(Enum):
     ERROR = "ERROR"
     CORTESIA = "CORTESIA"
     NOTA_DE_CREDITO = "NOTA DE CREDITO"
+
+
+class EstadoGarantiaEnum(StrEnum):
+    PENDIENTE = "PENDIENTE"
+    RESUELTA = "RESUELTA"
+    ANULADA = "ANULADA"
+    RECHAZADA = "RECHAZADA"
 
 
 class UnidadEnum(Enum):
@@ -191,20 +199,58 @@ class TipoUsuarioLoginEnum(Enum):
     ADMIN = "Admin"
     USER = "User"
     OWNER = "Owner"
-
-
-class ResultadoGarantiaEnum(StrEnum):
-    EN_CURSO = "EN_CURSO"
-    FACTURADO = "FACTURADO"
-    RECONOCIDA = "RECONOCIDA"
-    CORTESIA = "CORTESIA"
-    SIN_FALLA = "SIN_FALLA"
-    NO_PROCEDE = "NO_PROCEDE"  # la rechaza Dota
-    NO_RECONOCIDA = "NO_RECONOCIDA"  # la rechaza el proveedor
-    ANULADA = "ANULADA"
+    PANOL = "Pañol"
+    REVISOR = "Revisor"
 
 
 class FormaResolucionEnum(StrEnum):
     REPARACION = "REPARACION"
     REPOSICION = "REPOSICION"
     NOTA_CREDITO = "NOTA_CREDITO"
+
+
+class TipoFechaEnum(StrEnum):
+    INGRESO = "ingreso"
+    RECEPCION = "recepcion"
+    RETIRO = "retiro"
+    ENTREGA = "entrega"
+
+
+class SeccionEnum(StrEnum):
+    """Secciones del sitio que se habilitan por rol (Admin → Permisos). El Admin no está: es solo del Owner."""
+
+    INICIO = "inicio"
+    REPUESTOS = "repuestos"
+    FICHA_STOCK = "ficha_stock"
+    PARQUE_MOVIL = "parque_movil"
+    GARANTIAS_CARGA = "garantias_carga"
+    GARANTIAS_REVISION = "garantias_revision"
+    MAESTROS = "maestros"  # proveedores, cabeceras y líneas
+    COMPARADOR = "comparador"  # comparador de repuestos
+
+
+NOMBRES_SECCION = {
+    SeccionEnum.INICIO: "Inicio",
+    SeccionEnum.REPUESTOS: "Repuestos",
+    SeccionEnum.FICHA_STOCK: "Ficha Stock",
+    SeccionEnum.PARQUE_MOVIL: "Parque Móvil",
+    SeccionEnum.GARANTIAS_CARGA: "Garantías: carga",
+    SeccionEnum.GARANTIAS_REVISION: "Garantías: revisión",
+    SeccionEnum.MAESTROS: "Maestros: proveedores, cabeceras y líneas",
+    SeccionEnum.COMPARADOR: "Comparador de repuestos",
+}
+
+
+class TipoAvisoEnum(StrEnum):
+    """Tipos de aviso ("NUEVO"). Para otra notificación, sumar un miembro acá."""
+
+    GARANTIA_NUEVA = "garantia_nueva"
+
+
+class CategoriaResolucionEnum(StrEnum):
+    """Categoría de un código de resolución: agrupa el desplegable y define el estado."""
+
+    PENDIENTE = "PENDIENTE"  # P-x
+    RECONOCIDA = "RECONOCIDA"  # GR-x
+    NO_RECONOCIDA = "NO_RECONOCIDA"  # GNR-x
+    ANULADA = "ANULADA"  # ERR-x

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import SelectorPildoras from "../../components/botones/SelectorPildoras.jsx";
-import CampoFecha from "../../components/external/CampoFecha.jsx";
+import CampoFecha from "../../components/controles/CampoFecha.jsx";
 import Grafico from "../../components/grafico/Grafico.jsx";
-import Spinner from "../../components/loading/Spinner.jsx";
+import Datos from "../../components/controles/Datos.jsx";
+import Mensaje from "../../components/controles/Mensaje.jsx";
+import Pestanas from "../../components/controles/Pestanas.jsx";
 import { fmt_numero } from "../../constants.js";
 import ListaCabeceras from "./ListaCabeceras.jsx";
 
@@ -201,15 +202,13 @@ export default function VistaDuracionRepuestos({
     cab?.Referencia != null ? aniosYMeses(cab.Referencia).join(" · ") : null;
   return (
     <>
-      <div className="kpis kpis-datos">
-        <div className="kpi">
-          <span className="kpi-titulo">
-            {sinMediana ? "Se cambia el 25 % a los" : "Duración"}
-          </span>
-          <span
-            className={`kpi-valor${duracion?.length === 2 ? " largo" : ""}`}
-          >
-            {duracion ? (
+      <Datos
+        clase="kpis-datos"
+        items={[
+          {
+            titulo: sinMediana ? "Se cambia el 25 % a los" : "Duración",
+            largo: duracion?.length === 2,
+            valor: duracion ? (
               duracion.length === 2 ? (
                 <>
                   {duracion[0]} <span className="kpi-sep">|</span>{" "}
@@ -220,10 +219,8 @@ export default function VistaDuracionRepuestos({
               )
             ) : (
               "—"
-            )}
-          </span>
-          <span className="kpi-detalle">
-            {sinMediana
+            ),
+            detalle: sinMediana
               ? "Menos de la mitad se cambia: no hay duración típica"
               : datos.Mediana == null
                 ? datos.Curva?.length
@@ -233,28 +230,23 @@ export default function VistaDuracionRepuestos({
                   ? "Ya no se usa: refleja el período en que se usó"
                   : datos.N < 30
                     ? "Pocos datos: poco confiable"
-                    : "El 50 % dura más que esto"}
-          </span>
-        </div>
-
-        <div className="kpi">
-          <span className="kpi-titulo">Cambios</span>
-          <span className="kpi-valor">{String(datos.N)}</span>
-          <span className="kpi-detalle">cambios registrados</span>
-        </div>
-
-        <div className={`kpi ${disc ? "disc" : ""}`}>
-          <span className="kpi-titulo">Último cambio</span>
-          <span className="kpi-valor">
-            {datos.UltimoCambio
+                    : "El 50 % dura más que esto",
+          },
+          {
+            titulo: "Cambios",
+            valor: String(datos.N),
+            detalle: "cambios registrados",
+          },
+          {
+            titulo: "Último cambio",
+            tono: disc ? "disc" : undefined,
+            valor: datos.UltimoCambio
               ? datos.UltimoCambio.split("-").reverse().join("/")
-              : "—"}
-          </span>
-          <span className="kpi-detalle">
-            {datos.UltimoCambio ? hace(datos.UltimoCambio) : ""}
-          </span>
-        </div>
-      </div>
+              : "—",
+            detalle: datos.UltimoCambio ? hace(datos.UltimoCambio) : "",
+          },
+        ]}
+      />
 
       <div className="kpis kpis-filtros">
         <CampoFecha
@@ -275,7 +267,8 @@ export default function VistaDuracionRepuestos({
       <div className="grafico-card">
         {hayCabeceras && (
           <div className="previsiones-modo">
-            <SelectorPildoras
+            <Pestanas
+              chico
               opciones={VISTAS}
               valor={modo}
               onCambio={setVista}
@@ -288,16 +281,19 @@ export default function VistaDuracionRepuestos({
             cab ? (
               <ListaCabeceras datos={cab} referencia={referencia} />
             ) : (
-              <p className="vacio-grafico">
-                {errorCab ? "No se pudieron cargar las cabeceras" : <Spinner />}
-              </p>
+              <Mensaje
+                tipo={errorCab ? "error" : "cargando"}
+                clase="vacio-grafico"
+              >
+                No se pudieron cargar las cabeceras
+              </Mensaje>
             )
           ) : option ? (
             <Grafico option={option} alto="100%" />
           ) : (
-            <p className="vacio-grafico">
+            <Mensaje clase="vacio-grafico">
               Sin datos suficientes para este rango
-            </p>
+            </Mensaje>
           )}
         </div>
       </div>

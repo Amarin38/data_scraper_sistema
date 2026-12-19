@@ -308,6 +308,11 @@ class ExistenciaStockRepository(BaseRepository[ExistenciaStockModel]):
         )
         return stmt.order_by(None).order_by(*order_cols)
 
+    def por_ids(self, db, ids: list[int], mm: dict | None = None) -> list[dict]:
+        """Las mismas columnas que el listado, solo para estos repuestos."""
+        stmt = self._select_base(mm).where(RepuestoModel.IDRepuesto.in_(ids))
+        return [dict(f) for f in db.execute(stmt).mappings().all()]
+
     def stock_actual(self, db, id_repuesto: int):
         """(Stock, FechaExistencia) del repuesto, o (None, None) si no hay fila."""
         fila = db.execute(

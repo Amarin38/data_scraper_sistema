@@ -498,3 +498,18 @@
 }
 
 .columna-tabla .paginacion { flex: none; }
+
+/* colores y temas del usuario */
+.usuario-menu-colores {
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px;
+}
+.usuario-menu-titulo {
+  color: var(--texto-suave);
+  font-size: var(--fs-chico);
+  font-weight: 600;
+  letter-spacing: var(--espaciado-mayusculas);
+  text-transform: uppercase;
+}
+.usuario-menu-item:disabled { opacity: var(--opacidad-deshabilitado); }

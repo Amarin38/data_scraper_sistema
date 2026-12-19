@@ -16,6 +16,9 @@ import { descargar, post } from "../../api/client.js";
 import { admin_sql_csv_ep, admin_sql_ep, fmt_numero } from "../../constants.js";
 import { useTemaOscuro } from "../../hooks/useTemaOscuro.js";
 import Tabla from "../tabla/Tabla.jsx";
+import Boton from "../controles/Boton.jsx";
+import Icono from "../controles/Icono.jsx";
+import Mensaje from "../controles/Mensaje.jsx";
 import Divisor from "./Divisor.jsx";
 import Lateral from "./Lateral.jsx";
 import PlanEjecucion from "./PlanEjecucion.jsx";
@@ -286,41 +289,41 @@ export default function ConsolaSql({ vista, onVista, ref }) {
                 )}
               </span>
               <div className="admin-acciones">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={escritura}
-                  className={`admin-modo${escritura ? " activa" : ""}`}
+                <Boton
+                  chico
+                  variante="peligro"
+                  activo={escritura}
                   title="Con la escritura activada, los cambios se confirman al ejecutar"
                   onClick={() => setEscritura((e) => !e)}
                 >
                   {escritura ? "Escritura activada" : "Solo lectura"}
-                </button>
-                <button
-                  type="button"
+                </Boton>
+                <Boton
+                  chico
                   onClick={explicar}
                   disabled={cargando || !sql.trim()}
                   title="EXPLAIN: cómo ejecuta Postgres la consulta"
                 >
                   Plan
-                </button>
+                </Boton>
                 {hayTabla && !res.escritura && (
-                  <button
-                    type="button"
+                  <Boton
+                    chico
+                    icono={<Icono nombre="descargar" />}
                     onClick={exportar}
                     title="Descarga el resultado completo (hasta 500.000 filas)"
                   >
                     CSV
-                  </button>
+                  </Boton>
                 )}
-                <button
-                  type="button"
-                  className="admin-ejecutar"
+                <Boton
+                  chico
+                  variante="principal"
                   onClick={() => ejecutar()}
                   disabled={cargando || !sql.trim()}
                 >
                   {cargando ? "Ejecutando…" : "Ejecutar"}
-                </button>
+                </Boton>
                 <kbd className="admin-atajo">Ctrl+Enter</kbd>
               </div>
             </header>
@@ -353,7 +356,7 @@ export default function ConsolaSql({ vista, onVista, ref }) {
           <section className="admin-panel admin-resultado">
             <div className="admin-panel-cuerpo">
               {error ? (
-                <pre className="admin-error">{error}</pre>
+                <Mensaje tipo="error">{error}</Mensaje>
               ) : res?.plan ? (
                 <PlanEjecucion texto={res.texto} />
               ) : hayTabla ? (
@@ -366,11 +369,11 @@ export default function ConsolaSql({ vista, onVista, ref }) {
                   paginacion="offset"
                 />
               ) : (
-                <p className="admin-vacio">
+                <Mensaje>
                   {res
                     ? "Consulta ejecutada, sin filas para mostrar."
                     : "Escribí una consulta y ejecutala con Ctrl+Enter."}
-                </p>
+                </Mensaje>
               )}
             </div>
           </section>
@@ -379,7 +382,7 @@ export default function ConsolaSql({ vista, onVista, ref }) {
         {/* el DER se carga una vez y queda congelado (oculto) hasta que se pida Recargar */}
         {derVisto && (
           <Suspense
-            fallback={<p className="admin-vacio">Cargando diagrama…</p>}
+            fallback={<Mensaje tipo="cargando" />}
           >
             <PanelDer oculto={vista !== "der"} />
           </Suspense>

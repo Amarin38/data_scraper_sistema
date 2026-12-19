@@ -6,7 +6,7 @@ from dateutil.relativedelta import relativedelta
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, select
 
-from legacy_api.auth import REQ_ALL
+from legacy_api.auth import USUARIO
 from legacy_api.deps import DB
 from legacy_api.schemas.inicio_schema import (
     DatosRapidosOut,
@@ -60,7 +60,7 @@ consumo = func.sum(-ficha.Cantidad).label("Cantidad")
     status_code=200,
     summary="Devuelve los datos rápidos del sistema",
 )
-def get_datos_rapidos(db: DB, user: REQ_ALL):
+def get_datos_rapidos(db: DB, user: USUARIO):
     if _cache["datos"] is None or monotonic() - _cache["t"] > TTL:  # type: ignore
         _cache["datos"] = get_all(db)
         _cache["t"] = monotonic()
@@ -209,7 +209,7 @@ def get_gasto_cabeceras(db: DB, meses: int):
 )
 def listar_fijados(
     db: DB,
-    user: REQ_ALL,
+    user: USUARIO,
     desde: Annotated[int | None, Query(ge=2000, le=2100)] = None,
     hasta: Annotated[int | None, Query(ge=2000, le=2100)] = None,
 ):
@@ -228,7 +228,7 @@ def listar_fijados(
 )
 def buscar_para_fijar(
     db: DB,
-    _: REQ_ALL,
+    _: USUARIO,
     q: Annotated[str, Query(min_length=2, max_length=60)],
 ):
     return RepuestoFijadoRepository().buscar(db, q.strip())
@@ -239,7 +239,7 @@ def buscar_para_fijar(
     status_code=204,
     dependencies=[Depends(requiere_panel("fijados"))],
 )
-def fijar(id_repuesto: int, db: DB, user: REQ_ALL):
+def fijar(id_repuesto: int, db: DB, user: USUARIO):
     if not RepuestoFijadoRepository().fijar(db, user.IDUsuario, id_repuesto):
         raise HTTPException(404, "Repuesto inexistente")
 
@@ -249,5 +249,5 @@ def fijar(id_repuesto: int, db: DB, user: REQ_ALL):
     status_code=204,
     dependencies=[Depends(requiere_panel("fijados"))],
 )
-def desfijar(id_repuesto: int, db: DB, user: REQ_ALL):
+def desfijar(id_repuesto: int, db: DB, user: USUARIO):
     RepuestoFijadoRepository().desfijar(db, user.IDUsuario, id_repuesto)

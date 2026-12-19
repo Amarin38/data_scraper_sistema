@@ -1,6 +1,30 @@
 /* ============ variables compartidas ============ */
 
 :root {
+  --gar-borde-abierta: color-mix(in srgb, var(--acento) 45%, var(--borde));
+  --gar-notas-alto: 96px;
+  --gar-col-barra: 140px;
+  --gar-col-cant: 130px;
+  --gar-col-estado: 120px;
+  --gar-mail-icono: 20px;               /* carta del estado del mail */
+  --nuevo-fondo: var(--acento);
+  --nuevo-texto: #ffffff;
+  --aviso-flotante-ancho: 340px;
+  --gar-ok-texto: #15803d;
+  --gar-ok-fondo: #dcfce7;
+  --gar-cortesia-texto: #1d4ed8;
+  --gar-cortesia-fondo: #dbeafe;
+  --gar-mal-texto: #b91c1c;
+  --gar-mal-fondo: #fee2e2;
+  --gar-pend-texto: #b45309;
+  --gar-pend-fondo: #fef3c7;
+  --gar-ok-punto: #22c55e;
+  --gar-cortesia-punto: #3b82f6;
+  --gar-mal-punto: #ef4444;
+  --gar-pend-punto: #f59e0b;
+  --gar-gris-punto: #94a3b8;
+  --gar-gris-texto: #475569;
+  --gar-gris-fondo: #e2e8f0;
     --fondo: #f8fafc;
 
     /* Texto */
@@ -22,11 +46,11 @@
     --scroll-color: #cbd5e1;
 
     /* Botones (base global) */
-    --boton-fondo: #fff;
-    --boton-texto: #333;
-    --boton-borde: #ccd1d9;
-    --boton-fondo-hover: #f3f6fb;
-    --boton-borde-hover: #9db4d8;
+    --boton-fondo: var(--sup);
+    --boton-texto: var(--texto-fuerte);
+    --boton-borde: var(--borde-marcado);
+    --boton-fondo-hover: var(--acento-suave);
+    --boton-borde-hover: color-mix(in srgb, var(--acento) 45%, var(--borde-marcado));
     --boton-sombra-hover: 0 1px 3px rgba(15, 23, 42, 0.12);
     --boton-padding: 6px 14px;
     --opacidad-deshabilitado: 0.45;
@@ -203,6 +227,7 @@
     --alto-campo-grande: 38px;    /* campos y botón del login */
     --acento-fuerte: color-mix(in srgb, var(--acento) 82%, black);    /* hover del botón principal */
     --sombra-login: 0 10px 30px rgba(15, 23, 42, 0.08);
+    --login-logo: 40px;             /* logo del encabezado del login */
 
     /* Modal (diálogo de descarga) */
     --sombra-modal: 0 20px 50px rgba(15, 23, 42, 0.25);
@@ -220,7 +245,7 @@
     --panel-cuerpo-fondo: var(--fondo);
     --kpi-titulo-texto: var(--texto-titulo);
     --kpi-filtro-fondo: #fbfcfe;           /* tarjetas de filtros dentro de los KPI */
-    --kpi-sep: #cbd5e1;
+    --kpi-sep: var(--borde-marcado);
     --kpi-aviso: #94a3b8;
     --kpi-disc: #b45309;                   /* año del último cambio: ámbar si el repuesto ya no se usa */
     --kpi-prev3: var(--acento-claro);   /* previsión: mismo acento en los tres horizontes */
@@ -341,9 +366,27 @@
     --selector-vista-tam: 24px;    /* botones del selector de vista (lista / torta) */
     --torta-tam: 190px;            /* lado del gráfico de torta */
     --cobertura-stock: color-mix(in srgb, var(--acento) 30%, transparent);
+
+    /* Garantías */
 }
 
 :root[data-tema="oscuro"] {
+  --texto-titulo: #94a3b8;
+  --gar-ok-punto: #4ade80;
+  --gar-cortesia-punto: #60a5fa;
+  --gar-mal-punto: #f87171;
+  --gar-pend-punto: #fbbf24;
+  --gar-gris-punto: #94a3b8;
+  --gar-ok-texto: #86efac;
+  --gar-ok-fondo: color-mix(in srgb, #22c55e 22%, transparent);
+  --gar-cortesia-texto: #93c5fd;
+  --gar-cortesia-fondo: color-mix(in srgb, #3b82f6 22%, transparent);
+  --gar-mal-texto: #fca5a5;
+  --gar-mal-fondo: color-mix(in srgb, #ef4444 22%, transparent);
+  --gar-pend-texto: #fcd34d;
+  --gar-pend-fondo: color-mix(in srgb, #f59e0b 22%, transparent);
+  --gar-gris-texto: #cbd5e1;
+  --gar-gris-fondo: color-mix(in srgb, #64748b 22%, transparent);
     color-scheme: dark;
 
     --spinner-pista: #2a3850;
@@ -492,13 +535,130 @@
     --tipo-json: #94a3b8;
 }
 
-/* ── Presets de acento: data-acento="verde|ambar|violeta|grafito" en <html>. El azul es el valor base. ── */
-:root[data-acento="verde"]   { --acento: #15803d; }
-:root[data-acento="ambar"]   { --acento: #b45309; }
-:root[data-acento="violeta"] { --acento: #7c3aed; }
-:root[data-acento="grafito"] { --acento: #475569; }
+/* ══ Temas de color por usuario: data-acento en <html> (AuthContext). El azul es el valor base (sin atributo). ══
+   Acentos: cambian solo --acento (todos los tonos derivados salen de él) y valen en claro y en noche.
+   Temas de editor (catppuccin…): siempre en noche; definen 8 colores --p-* y el bloque común arma el resto.
+   Los puntos del selector (--tema-punto-*) se usan en MenuUsuario. Tema nuevo: agregarlo acá y en temas.js. */
+:root {
+  --tema-punto-azul: #3b82f6;
+  --tema-punto-verde: #16a34a;
+  --tema-punto-amarillo: #eab308;
+  --tema-punto-rojo: #dc2626;
+  --tema-punto-violeta: #7c3aed;
+  --tema-punto-marron: #8b5e34;
+  --tema-punto-catppuccin: linear-gradient(135deg, #1e1e2e 50%, #cba6f7 50%);
+  --tema-punto-onedark: linear-gradient(135deg, #282c34 50%, #61afef 50%);
+  --tema-punto-dracula: linear-gradient(135deg, #282a36 50%, #bd93f9 50%);
+  --tema-punto-nord: linear-gradient(135deg, #2e3440 50%, #88c0d0 50%);
+  --tema-punto-gruvbox: linear-gradient(135deg, #282828 50%, #fabd2f 50%);
+}
 
-:root[data-tema="oscuro"][data-acento="verde"]   { --acento: #16a34a; }
-:root[data-tema="oscuro"][data-acento="ambar"]   { --acento: #d97706; --texto-sobre-acento: #1f2937; }
-:root[data-tema="oscuro"][data-acento="violeta"] { --acento: #8b5cf6; }
-:root[data-tema="oscuro"][data-acento="grafito"] { --acento: #94a3b8; --texto-sobre-acento: #0f172a; }
+:root[data-acento="verde"]    { --acento: #15803d; }
+:root[data-acento="amarillo"] { --acento: #ca8a04; --texto-sobre-acento: #1f2937; }
+:root[data-acento="rojo"]     { --acento: #dc2626; }
+:root[data-acento="violeta"]  { --acento: #7c3aed; }
+:root[data-acento="marron"]   { --acento: #8b5e34; }
+
+:root[data-tema="oscuro"][data-acento="verde"]    { --acento: #16a34a; }
+:root[data-tema="oscuro"][data-acento="amarillo"] { --acento: #eab308; --texto-sobre-acento: #1f2937; }
+:root[data-tema="oscuro"][data-acento="rojo"]     { --acento: #ef4444; }
+:root[data-tema="oscuro"][data-acento="violeta"]  { --acento: #8b5cf6; }
+:root[data-tema="oscuro"][data-acento="marron"]   { --acento: #b07d4f; }
+
+/* temas de editor: fondo (más oscuro), sup (tarjetas), sup2 (campos), borde, texto, suave, tenue y acento.
+   Lo que leen los gráficos (--acento, --texto-fuerte, --texto-suave, --texto-tenue, --linea-fila, --sup,
+   --pop-fondo, --pop-borde) va con var(--p-*) y nunca con color-mix: ECharts necesita el hex. */
+:root[data-acento="catppuccin"] {
+  --p-fondo: #181825; --p-sup: #1e1e2e; --p-sup2: #313244; --p-borde: #45475a;
+  --p-texto: #cdd6f4; --p-suave: #a6adc8; --p-tenue: #7f849c; --p-acento: #cba6f7;
+}
+:root[data-acento="onedark"] {
+  --p-fondo: #21252b; --p-sup: #282c34; --p-sup2: #2c313c; --p-borde: #3e4451;
+  --p-texto: #abb2bf; --p-suave: #8b929e; --p-tenue: #5c6370; --p-acento: #61afef;
+}
+:root[data-acento="dracula"] {
+  --p-fondo: #21222c; --p-sup: #282a36; --p-sup2: #343746; --p-borde: #44475a;
+  --p-texto: #f8f8f2; --p-suave: #a9b1d6; --p-tenue: #6272a4; --p-acento: #bd93f9;
+}
+:root[data-acento="nord"] {
+  --p-fondo: #242933; --p-sup: #2e3440; --p-sup2: #3b4252; --p-borde: #4c566a;
+  --p-texto: #eceff4; --p-suave: #a8b2c4; --p-tenue: #7b88a1; --p-acento: #88c0d0;
+}
+:root[data-acento="gruvbox"] {
+  --p-fondo: #1d2021; --p-sup: #282828; --p-sup2: #32302f; --p-borde: #504945;
+  --p-texto: #ebdbb2; --p-suave: #a89984; --p-tenue: #7c6f64; --p-acento: #fabd2f;
+}
+
+:root[data-acento="catppuccin"],
+:root[data-acento="onedark"],
+:root[data-acento="dracula"],
+:root[data-acento="nord"],
+:root[data-acento="gruvbox"] {
+  --acento: var(--p-acento);
+  --texto-sobre-acento: var(--p-fondo);
+
+  --fondo: var(--p-fondo);
+  --sup: var(--p-sup);
+  --sup2: var(--p-sup2);
+  --panel-cuerpo-fondo: var(--p-fondo);
+  --chip-fondo: var(--p-sup2);
+  --opcion-fondo: var(--p-sup2);
+  --opcion-hover-fondo: color-mix(in srgb, var(--p-sup2) 85%, var(--p-texto));
+  --pop-fondo: var(--p-sup2);
+  --pop-borde: var(--p-borde);
+  --pop-texto: var(--p-texto);
+
+  --borde: var(--p-borde);
+  --borde-control: var(--p-borde);
+  --borde-marcado: var(--p-borde);
+  --linea-fila: var(--p-borde);
+  --linea-compacta: color-mix(in srgb, var(--p-borde) 60%, var(--p-sup));
+  --riel-barra: var(--p-sup2);
+  --btn-suave-borde: var(--p-borde);
+  --scroll-color: var(--p-borde);
+  --spinner-pista: var(--p-borde);
+
+  --texto-color-prin: var(--p-texto);
+  --texto-fuerte: var(--p-texto);
+  --texto-enfasis: var(--p-texto);
+  --texto-medio: color-mix(in srgb, var(--p-texto) 80%, var(--p-suave));
+  --texto-calendario: color-mix(in srgb, var(--p-texto) 80%, var(--p-suave));
+  --texto-titulo: var(--p-suave);
+  --texto-suave: var(--p-suave);
+  --texto-tenue: var(--p-tenue);
+  --texto-lista-extra: var(--p-tenue);
+  --btn-suave-texto: var(--p-suave);
+  --btn-suave-hover-texto: var(--p-texto);
+
+  --tabla-linea: var(--p-borde);
+  --tabla-sep-col: var(--p-borde);
+  --tabla-vacio: var(--p-tenue);
+  --tabla-hover-fondo: color-mix(in srgb, var(--p-sup2) 80%, var(--p-texto));
+
+  --relieve-fondo-ini: color-mix(in srgb, var(--p-sup) 88%, var(--p-texto));
+  --relieve-borde-arriba: var(--p-borde);
+  --relieve-borde-derecha: var(--p-borde);
+  --relieve-borde-abajo: color-mix(in srgb, var(--p-fondo) 70%, black);
+  --relieve-borde-izquierda: color-mix(in srgb, var(--p-fondo) 75%, black);
+  --relieve-canto-1: color-mix(in srgb, var(--p-fondo) 70%, black);
+  --relieve-canto-2: color-mix(in srgb, var(--p-fondo) 60%, black);
+  --relieve-canto-3: color-mix(in srgb, var(--p-fondo) 50%, black);
+
+  --nb-barra: color-mix(in srgb, var(--p-fondo) 85%, black);
+  --nb-borde-inferior: color-mix(in srgb, var(--p-fondo) 55%, black);
+}
+
+/* Comparador: un color por repuesto (hex: ECharts no entiende color-mix; los lee useColoresGrafico) */
+:root {
+  --serie-1: #608bd1;
+  --serie-2: #c6923a;
+  --serie-3: #8462d0;
+  --serie-4: #35978c;
+}
+
+:root[data-tema="oscuro"] {
+  --serie-1: #6093d2;
+  --serie-2: #d0ac4f;
+  --serie-3: #7d61d1;
+  --serie-4: #4eb3a6;
+}

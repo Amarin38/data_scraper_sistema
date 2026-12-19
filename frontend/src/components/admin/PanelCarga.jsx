@@ -1,15 +1,17 @@
 import { admin_cargas_ep } from "../../constants.js";
 import { useAdminDatos } from "../../hooks/useAdminDatos.js";
+import Badge from "../controles/Badge.jsx";
+import Datos from "../controles/Datos.jsx";
+import TablaSimple from "../controles/TablaSimple.jsx";
+import Tarjeta from "../controles/Tarjeta.jsx";
 import { duracion, fecha } from "./formato.js";
-import Tarjeta from "./Tarjeta.jsx";
-import TablaSimple from "./TablaSimple.jsx";
 
 function resultado(c) {
-  if (c.codigo === null) return <span className="badge neutro">En curso</span>;
+  if (c.codigo === null) return <Badge>En curso</Badge>;
   return c.codigo === 0 ? (
-    <span className="badge ok">OK</span>
+    <Badge tono="ok">OK</Badge>
   ) : (
-    <span className="badge mal">Error {c.codigo}</span>
+    <Badge tono="mal">Error {c.codigo}</Badge>
   );
 }
 
@@ -26,14 +28,10 @@ export default function PanelCarga() {
     >
       {() => (
         <div className="admin-herr-col">
-          <div className="admin-kpis">
-            {datos.fechas.map((f) => (
-              <div key={f.tabla} className="admin-kpi">
-                <span>{f.tabla} hasta</span>
-                <strong>{fecha(f.valor)}</strong>
-              </div>
-            ))}
-          </div>
+          <Datos
+            chico
+            items={datos.fechas.map((f) => [`${f.tabla} hasta`, fecha(f.valor)])}
+          />
           <TablaSimple
             clave={(c) => c.id}
             vacio="Todavía no se registró ninguna carga (empieza con el hook de update-db.sh)"

@@ -1,5 +1,6 @@
 import { get, getCacheado } from "../../api/client.js";
 import { CodigoImagen } from "../../components/botones/BotonImagenes.jsx";
+import { FILTRO_BUSCAR, separarBusqueda } from "../../components/grafico/busqueda.js";
 import TablaGrafico from "../../components/tabla/TablaGrafico.jsx";
 import {
   conjuntos_ep,
@@ -20,26 +21,19 @@ const mesesAFecha = (n) => {
 
 const getRepuestos = ({ meses_demanda, ...filtros }) =>
   get(existencia_stock_ep, {
-    ...filtros,
+    ...separarBusqueda(filtros),
     demanda_desde: meses_demanda ? mesesAFecha(meses_demanda) : "",
   });
 const getConjuntos = () => getCacheado(conjuntos_ep);
 
-const exportar = { ruta: existencia_stock_exportar_ep, nombre: "repuestos" };
+const exportar = {
+  ruta: existencia_stock_exportar_ep,
+  nombre: "repuestos",
+  params: separarBusqueda,
+};
 
 const filtros_repuestos = [
-  {
-    tipo: "texto",
-    campo: "descripcion",
-    etiqueta: "Descripción",
-    placeholder: "Buscar...",
-  },
-  {
-    tipo: "texto",
-    campo: "codigo",
-    etiqueta: "Código",
-    placeholder: "Buscar...",
-  },
+  FILTRO_BUSCAR,
   {
     tipo: "select",
     campo: "conjunto",

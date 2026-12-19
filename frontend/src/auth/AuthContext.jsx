@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { get, post, put, limpiarCache } from "../api/client.js";
+import { TEMA_DEFECTO, temaDe } from "../temas.js";
 
 const AuthContext = createContext(null);
 
@@ -25,13 +26,19 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("sesion-expirada", salir);
   }, []);
 
-  // tema: el del usuario, y modo día cuando no hay sesión (la pantalla de login siempre es clara)
+  // tema y color: los del usuario; sin sesión, día y azul (la pantalla de login siempre es la base).
+  // Los temas de editor (catppuccin…) fuerzan el modo noche. index.html repite esto antes de React (sin parpadeo).
   useEffect(() => {
     if (cargando) return; // todavía no se sabe quién es: se deja el último
-    const tema = usuario?.modo_noche ? "oscuro" : "claro";
-    document.documentElement.dataset.tema = tema;
+    const color = temaDe(usuario?.acento);
+    const tema = usuario?.modo_noche || (usuario && color.oscuro) ? "oscuro" : "claro";
+    const raiz = document.documentElement;
+    raiz.dataset.tema = tema;
+    if (usuario && color.id !== TEMA_DEFECTO) raiz.dataset.acento = color.id;
+    else delete raiz.dataset.acento;
     try {
       localStorage.setItem("tema", tema);
+      localStorage.setItem("acento", usuario ? color.id : TEMA_DEFECTO);
     } catch {
       /* sin almacenamiento: no pasa nada */
     }
@@ -47,20 +54,22 @@ export function AuthProvider({ children }) {
     setUsuario(null);
   }
 
-  // se aplica al instante y se guarda en el usuario; si falla, vuelve al valor anterior
-  async function cambiarModoNoche(valor) {
-    const anterior = !!usuario?.modo_noche;
-    setUsuario((u) => (u ? { ...u, modo_noche: valor } : u));
+  // preferencias: se aplican al instante y se guardan en el usuario; si falla, vuelven al valor anterior
+  async function cambiarPreferencia(campo, valor) {
+    const anterior = usuario?.[campo];
+    setUsuario((u) => (u ? { ...u, [campo]: valor } : u));
     try {
-      await put("/auth/preferencias", { modo_noche: valor });
+      await put("/auth/preferencias", { [campo]: valor });
     } catch {
-      setUsuario((u) => (u ? { ...u, modo_noche: anterior } : u));
+      setUsuario((u) => (u ? { ...u, [campo]: anterior } : u));
     }
   }
+  const cambiarModoNoche = (valor) => cambiarPreferencia("modo_noche", valor);
+  const cambiarAcento = (valor) => cambiarPreferencia("acento", valor);
 
   return (
     <AuthContext.Provider
-      value={{ usuario, cargando, login, logout, cambiarModoNoche }}
+      value={{ usuario, cargando, login, logout, cambiarModoNoche, cambiarAcento }}
     >
       {children}
     </AuthContext.Provider>

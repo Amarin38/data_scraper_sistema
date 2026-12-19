@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
+import Boton from "../components/controles/Boton.jsx";
+import CampoClave from "../components/controles/CampoClave.jsx";
+import CampoTexto from "../components/controles/CampoTexto.jsx";
+import Formulario from "../components/controles/Formulario.jsx";
+import Mensaje from "../components/controles/Mensaje.jsx";
 import { inicio_ep } from "../constants.js";
 
 export default function LoginPage() {
@@ -10,12 +15,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
+  const [mayusculas, setMayusculas] = useState(false);
 
   if (usuario)
     return <Navigate to={location.state?.desde ?? inicio_ep} replace />;
 
-  async function enviar(e) {
-    e.preventDefault();
+  async function enviar() {
     setError(null);
     setEnviando(true);
     try {
@@ -26,35 +31,51 @@ export default function LoginPage() {
     }
   }
 
+  // aviso de Bloq Mayús: el error más común al escribir la contraseña
+  const revisarMayusculas = (e) => setMayusculas(e.getModifierState?.("CapsLock") ?? false);
+
   return (
     <div className="login">
-      <form className="login-caja" onSubmit={enviar}>
-        <h1>Estadísticas</h1>
-        <label className="modal-campo">
-          <span>Usuario</span>
-          <input
-            value={user}
-            onChange={(e) => setUser(e.target.value)}
-            autoComplete="username"
-            autoFocus
-            required
-          />
-        </label>
-        <label className="modal-campo">
-          <span>Contraseña</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
-        </label>
-        {error && <p className="modal-error">{error}</p>}
-        <button className="login-enviar" disabled={enviando}>
+      <Formulario className="login-caja" onEnviar={enviar}>
+        <header className="login-cab">
+          <img className="login-logo" src="/favicon.svg" alt="" />
+          <div>
+            <h1>Estadísticas Dota</h1>
+            <p>Ingresá con tu usuario</p>
+          </div>
+        </header>
+        <CampoTexto
+          titulo="Usuario"
+          valor={user}
+          onCambio={(v) => {
+            setUser(v);
+            setError(null);
+          }}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          autoFocus
+          requerido
+        />
+        <CampoClave
+          titulo="Contraseña"
+          valor={password}
+          onCambio={(v) => {
+            setPassword(v);
+            setError(null);
+          }}
+          onKeyUp={revisarMayusculas}
+          onKeyDown={revisarMayusculas}
+          onBlur={() => setMayusculas(false)}
+          pie={mayusculas ? "Bloq Mayús está activado" : null}
+          autoComplete="current-password"
+          requerido
+        />
+        {error && <Mensaje tipo="error">{error}</Mensaje>}
+        <Boton type="submit" variante="principal" disabled={enviando} clase="login-enviar">
           {enviando ? "Ingresando…" : "Ingresar"}
-        </button>
-      </form>
+        </Boton>
+      </Formulario>
     </div>
   );
 }

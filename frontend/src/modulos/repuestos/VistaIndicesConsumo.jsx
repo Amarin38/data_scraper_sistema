@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import Grafico from "../../components/grafico/Grafico.jsx";
-import Kpis from "../../components/grafico/Kpis.jsx";
+import Datos from "../../components/controles/Datos.jsx";
 import { fmt_numero } from "../../constants.js";
 import { useTemaOscuro } from "../../hooks/useTemaOscuro.js";
 
@@ -234,7 +234,7 @@ export default function VistaIndicesConsumo({ datos }) {
 
   return (
     <div className="indices-vista">
-      <Kpis items={kpis} className="indices" />
+      <Datos items={kpis} clase="indices" />
       {pocosDatos && (
         <p className="indices-aviso">
           Pocos datos: {totalUnidades}{" "}

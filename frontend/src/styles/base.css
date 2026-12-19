@@ -49,7 +49,7 @@ button:hover:not(:disabled) {
   box-shadow: var(--boton-sombra-hover);
 }
 button:active:not(:disabled) { transform: scale(0.97); }
-button:disabled { opacity: var(--opacidad-deshabilitado); cursor: var(--cur-default); }utton:disabled { opacity: 0.45; cursor: var(--cur-default); }
+button:disabled { opacity: var(--opacidad-deshabilitado); cursor: var(--cur-default); }
 
 /* misma barra de scroll en toda la app */
 * {

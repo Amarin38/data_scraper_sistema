@@ -14,6 +14,7 @@ export const admin_calidad_ep = `${admin_ep}/calidad`;
 export const admin_usuarios_ep = `${admin_ep}/usuarios`;
 export const admin_imagenes_ep = `${admin_ep}/imagenes`;
 export const admin_copia_ep = `${admin_ep}/copia-test`;
+export const admin_permisos_ep = `${admin_ep}/permisos`;
 export const datos_actualizacion_ep = "/datos/actualizacion";
 
 export const inicio_ep = "/inicio";
@@ -48,6 +49,16 @@ export const chasis_marcas_ep = `${parque_movil_ep}/chasis-marcas`;
 export const chasis_modelos_ep = `${parque_movil_ep}/chasis-modelos`;
 export const motor_marcas_ep = `${parque_movil_ep}/motor-marcas`;
 export const motor_modelos_ep = `${parque_movil_ep}/motor-modelos`;
+
+export const garantias_ep = "/garantias"; // API y ruta del revisor
+export const cargar_garantia_ep = "/cargar-garantia"; // ruta del pañol (solo front)
+export const garantias_repuestos_ep = `${garantias_ep}/repuestos`;
+export const garantias_cabeceras_ep = `${garantias_ep}/cabeceras`;
+export const resolucion_ep = (idItem) =>
+  `${garantias_ep}/items/${idItem}/resolucion`;
+export const mail_item_ep = (idItem) => `${garantias_ep}/items/${idItem}/mail`;
+export const proveedores_ep = "/proveedores";
+export const codigos_resolucion_ep = "/codigos-resolucion";
 
 // ── Fechas ──────────────────────────────────────────────────────────────────
 export const fecha_hoy = () => new Date().toLocaleDateString("en-CA");
@@ -116,3 +127,15 @@ export function fmt_pesos(valor, opciones) {
   if (!Number.isFinite(n)) return "—";
   return `${n < 0 ? "-" : ""}$ ${fmt_numero(Math.abs(n), opciones)}`;
 }
+
+// avisos "NUEVO" y eventos en tiempo real (SSE)
+export const avisos_ep = "/avisos";
+export const eventos_ep = "/eventos";
+export const AVISO_GARANTIA_NUEVA = "garantia_nueva"; // = TipoAvisoEnum y nombre del evento SSE
+export const maestros_ep = "/maestros"; // página y API de Maestros
+export const comparador_ep = "/comparador"; // página y API del Comparador
+export const comparador_repuestos_ep = `${comparador_ep}/repuestos`;
+export const comparador_resumen_ep = `${comparador_ep}/resumen`;
+export const comparador_repuestos_ids_ep = `${comparador_repuestos_ep}/ids`;
+export const comparador_tabla_ep = `${comparador_ep}/fichas`;
+export const comparador_exportar_ep = `${comparador_ep}/fichas/exportar`;

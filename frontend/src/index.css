@@ -3,6 +3,7 @@
 @import './styles/base.css';
 @import './styles/layout.css';
 @import './styles/filtros.css';
+@import "./styles/controles.css";
 @import './styles/tabla.css';
 @import './styles/modal.css';
 @import './styles/imagenes.css';
@@ -15,5 +16,9 @@
 @import "./styles/admin.css";
 @import "./styles/actualizacion.css";
 @import "./styles/admin-herramientas.css";
+@import "./styles/garantias.css";
+@import "./styles/avisos.css";
+@import "./styles/maestros.css";
+@import "./styles/comparador.css";
 @import './styles/movil.css';
 @import './styles/cursores.css';

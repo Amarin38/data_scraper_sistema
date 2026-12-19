@@ -25,14 +25,15 @@
 .modal-imagenes .modal-caja {
   box-sizing: border-box;
   height: 100%;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;                       /* título, subtítulo (opcional), visor, pie */
 }
-.visor-cab h3 { overflow-wrap: anywhere; }
-.visor-cab .modal-sub { margin: 2px 0 0; }
+.modal-imagenes .modal-caja > h3 { overflow-wrap: anywhere; }
+.modal-imagenes .modal-caja > .modal-sub { margin: 2px 0 0; }
 
 .visor {
   position: relative;
+  flex: 1 1 0;                                  /* ocupa el alto que sobra */
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radio-medio);
