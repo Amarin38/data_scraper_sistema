@@ -10,5 +10,6 @@ export const FILTRO_ESTADO = {
       ["RESUELTA", "Resueltas"],
       ["RECHAZADA", "Rechazadas"],
       ["ANULADA", "Anuladas"],
+      ["SIN_FALLA", "Sin falla"],
     ],
   };

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { fmt_pesos } from "../../constants.js";
-import { useTemaOscuro } from "../../hooks/useTemaOscuro.js";
+import { useColoresGrafico } from "../../hooks/useColoresGrafico.js";
 import Grafico from "./Grafico.jsx";
 
 const VIOLETA = "#8b5cf6";
@@ -8,7 +8,7 @@ const VIOLETA_SUAVE = "rgba(139, 92, 246, 0.45)";
 
 // barras horizontales por cabecera, mismo estilo que Índices de consumo pero en violeta
 export default function GraficoGastoCabeceras({ datos, alto }) {
-  const oscuro = useTemaOscuro();
+  const c = useColoresGrafico();
 
   const filas = useMemo(
     () => datos.map((d) => ({ deposito: d.Deposito, gasto: Number(d.Gasto) })),
@@ -16,17 +16,15 @@ export default function GraficoGastoCabeceras({ datos, alto }) {
   );
 
   const option = useMemo(() => {
-    const texto = oscuro ? "#e5e7eb" : "#1f2937";
-    const tenue = oscuro ? "#9ca3af" : "#6b7280";
-    const grilla = oscuro ? "#263349" : "#eef2f7";
+    const texto = c.texto;
+    const tenue = c.suave;
+    const grilla = c.grilla;
     const total = filas.reduce((s, f) => s + f.gasto, 0);
     const pct = (g) => (total ? Math.round((g / total) * 100) : 0);
 
     return {
       tooltip: {
         trigger: "item",
-        backgroundColor: oscuro ? "#1f2937" : "#fff",
-        borderColor: oscuro ? "#374151" : "#e2e8f0",
         textStyle: { color: texto, fontSize: 12 },
         formatter: ({ dataIndex }) => {
           const f = filas[dataIndex];
@@ -85,7 +83,7 @@ export default function GraficoGastoCabeceras({ datos, alto }) {
         },
       ],
     };
-  }, [filas, oscuro]);
+  }, [filas, c]);
 
   return <Grafico option={option} alto={alto} />;
 }

@@ -3,6 +3,7 @@ from datetime import date
 from fastapi import APIRouter
 
 from legacy_api.deps import DB
+from legacy_api.cache import cachear
 from legacy_api.exports import exportacion, limpiar_nombre
 from legacy_api.schemas.ficha_stock_schema import (
     FichaStockOut,
@@ -26,6 +27,7 @@ COLUMNAS_EXPORT = [
     status_code=200,
     summary="Muestra la ficha de stock.",
 )
+@cachear(FichaStockPaginadoOut)
 def listar(
     db: DB,
     deposito: CabecerasEnum | None = None,

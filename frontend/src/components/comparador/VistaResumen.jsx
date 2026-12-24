@@ -46,20 +46,6 @@ const TITULOS = {
 const VACIO = {
   duracion: "Ninguno de los repuestos elegidos tiene duraciones suficientes.",
 };
-const MESES = [
-  "Ene",
-  "Feb",
-  "Mar",
-  "Abr",
-  "May",
-  "Jun",
-  "Jul",
-  "Ago",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dic",
-];
 
 // mismo período de consumo por defecto que Previsiones en la vista de un repuesto
 const AHORA = new Date();
@@ -704,7 +690,7 @@ export default function VistaResumen() {
       default:
         return opcionConsumo(datos, tinta, colores);
     }
-  }, [datos, ids, modo, colores, est, cab, ind, rei]);
+  }, [datos, ids, modo, colores, cab, ind, rei]);
 
   const selectorModos = (
     <Pestanas

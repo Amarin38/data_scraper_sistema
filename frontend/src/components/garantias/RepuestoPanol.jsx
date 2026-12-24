@@ -1,10 +1,13 @@
-import { codigoRepuesto, fechaCorta, iconoDe, veredicto } from "./formato.js";
+import Badge from "../controles/Badge.jsx";
+import Plegable from "../controles/Plegable.jsx";
+import { codigoRepuesto, periodoColocado, iconoDe, veredicto } from "./formato.js";
 import IconoResolucion from "./IconoResolucion.jsx";
+import PildoraItem from "./PildoraItem.jsx";
 import TextoLargo from "./TextoLargo.jsx";
 import { useCodigos } from "./useCodigos.js";
 
 /** Vista del pañol: lo que mandó (secundario) y la respuesta (protagonista). */
-export default function RepuestoPanol({ item }) {
+export default function RepuestoPanol({ item, abierto = false }) {
   const { porId } = useCodigos();
   const r = item.Resolucion;
   const c = porId.get(r.IDCodigo);
@@ -13,21 +16,31 @@ export default function RepuestoPanol({ item }) {
     ["Cantidad", item.Cantidad],
     ["Interno", item.Interno],
     ["Línea", item.Linea],
-    ["Colocado", fechaCorta(item.FechaColocado)],
+    ["Colocado", periodoColocado(item)],
   ].filter(
     ([, valor]) => valor !== null && valor !== undefined && valor !== "",
   );
 
   return (
-    <section className="gar-panol">
+    <section className="gar-seccion">
+      <Plegable
+        abierto={abierto}
+        cabecera={
+          <>
+            <PildoraItem item={item} />
+            <span className="gar-codigo">{codigoRepuesto(item.Repuesto)}</span>
+            <span className="gar-desc">{item.Repuesto.Descripcion}</span>
+            <Badge
+              tono={`gar-${c?.Tono ?? "gris"}`}
+              icono={<IconoResolucion icono={iconoDe(c)} />}
+            >
+              {v.titulo}
+            </Badge>
+          </>
+        }
+      >
+      <div className="gar-panol">
       <div className="gar-panol-repuesto">
-        <div className="gar-panol-cab">
-          <span className="gar-item-id" title="N° de ítem">
-            Ítem {item.IDGarantiaItem}
-          </span>
-          <span className="gar-codigo">{codigoRepuesto(item.Repuesto)}</span>
-          <span className="gar-desc">{item.Repuesto.Descripcion}</span>
-        </div>
         <p className="gar-panol-linea">
           {datos.map(([titulo, valor], k) => (
             <span key={titulo}>
@@ -47,6 +60,8 @@ export default function RepuestoPanol({ item }) {
           {r.Motivo && <TextoLargo titulo="Motivo" texto={r.Motivo} />}
         </div>
       </div>
+      </div>
+      </Plegable>
     </section>
   );
 }

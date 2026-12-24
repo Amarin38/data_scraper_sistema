@@ -79,11 +79,14 @@ def test_yo_con_sesion(api, credenciales):
     assert d["tipo"] in {"Admin", "User"}
 
 
-def test_logout_borra_la_cookie(anon, credenciales):
+def test_logout_borra_la_cookie(api, anon, credenciales):
     anon.post("/auth/login", json=credenciales)
     assert anon.get("/auth/yo").status_code == 200
     assert anon.post("/auth/logout").status_code == 200
     assert anon.get("/auth/yo").status_code == 401
+    # El logout cierra todas las sesiones del usuario (SesionDesde): se renueva la del cliente compartido
+    assert api.post("/auth/login", json=credenciales).status_code == 200
+    assert api.get("/auth/yo").status_code == 200
 
 
 def test_token_basura_da_401(anon):

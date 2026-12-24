@@ -42,6 +42,14 @@ function Visor({ idRepuesto, codigo, descripcion, onCerrar }) {
   const n = lista?.length ?? 0;
   const mover = (d) => setI((x) => (x + d + n) % n);
 
+  // precarga la foto siguiente: al avanzar ya está bajada y aparece sin spinner
+  useEffect(() => {
+    if (n < 2) return;
+    const img = new Image();
+    img.decoding = "async";
+    img.src = urlImagen(idRepuesto, lista[(i + 1) % n].orden);
+  }, [i, n, lista, idRepuesto]);
+
   const teclas = (e) => {
     if (n < 2) return;
     if (e.key === "ArrowLeft") mover(-1);
@@ -70,6 +78,7 @@ function Visor({ idRepuesto, codigo, descripcion, onCerrar }) {
             key={orden}
             className={st === "ok" ? "listo" : ""}
             src={urlImagen(idRepuesto, orden)}
+            decoding="async"
             alt={`${codigo}, imagen ${i + 1} de ${n}`}
             onLoad={() => marcar("ok")}
             onError={() => marcar("error")}

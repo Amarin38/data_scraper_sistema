@@ -4,6 +4,12 @@
   --gar-borde-abierta: color-mix(in srgb, var(--acento) 45%, var(--borde));
   --gar-notas-alto: 96px;
   --gar-col-barra: 140px;
+  --gar-ticket-num: 122px;              /* talón de la garantía */
+  --gar-ticket-cabecera: 190px;
+  --gar-ticket-fondo: color-mix(in srgb, var(--acento) 16%, var(--sup));
+  --gar-ingreso-ancho: 155px;
+  --fs-mini: 0.65rem;
+  --fs-ticket: 1.05rem;
   --gar-col-cant: 130px;
   --gar-col-estado: 120px;
   --gar-mail-icono: 20px;               /* carta del estado del mail */
@@ -109,6 +115,7 @@
     --borde-control: #e2e8f0;     /* pastillas de miniatura y chip "Quitar" */
     --borde-marcado: #cbd5e1;     /* línea punteada de vacío, números de miniatura, "+" de opciones */
     --linea-fila: #f1f5f9;        /* separador entre filas de ranking */
+    --linea-grafico: #dbe2ea;      /* grilla de los gráficos */
     --riel-barra: #f1f5f9;        /* riel gris detrás de las barras */
     --linea-compacta: #eef2f7;    /* separador de listas compactas */
 
@@ -371,6 +378,7 @@
 }
 
 :root[data-tema="oscuro"] {
+    --linea-grafico: var(--linea-fila);
   --texto-titulo: #94a3b8;
   --gar-ok-punto: #4ade80;
   --gar-cortesia-punto: #60a5fa;

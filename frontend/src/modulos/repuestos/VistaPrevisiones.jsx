@@ -6,7 +6,7 @@ import Mensaje from "../../components/controles/Mensaje.jsx";
 import Pestanas from "../../components/controles/Pestanas.jsx";
 import { fmt_numero, inicio_ep } from "../../constants.js";
 import { useMediaQuery } from "../../hooks/useMediaQuery.js";
-import { useTemaOscuro } from "../../hooks/useTemaOscuro.js";
+import { useColoresGrafico } from "../../hooks/useColoresGrafico.js";
 import GrillaEstacionalidad from "./GrillaEstacionalidad.jsx";
 
 const fmtFecha = (iso) => iso.split("-").reverse().join("/");
@@ -53,8 +53,8 @@ export default function VistaPrevisiones({
   hasta = "",
   onFechas,
 }) {
-  const oscuro = useTemaOscuro();
-  const texto = oscuro ? "#e5e7eb" : "#1f2937";
+  const c = useColoresGrafico();
+  const texto = c.texto;
   const [vista, setVista] = useState("consumo");
 
   const [estRes, setEstRes] = useState({ id: null, datos: null, error: false });
@@ -125,8 +125,8 @@ export default function VistaPrevisiones({
         itemWidth: 16,
         itemHeight: 10,
         textStyle: { color: texto, fontSize: 12 },
-        backgroundColor: oscuro ? "#1f2937" : "#fff",
-        borderColor: oscuro ? "#374151" : "#e2e8f0",
+        backgroundColor: c.fondo,
+        borderColor: c.borde,
         borderWidth: 1,
         borderRadius: 10,
         padding: [6, 14],
@@ -370,7 +370,7 @@ export default function VistaPrevisiones({
         },
       ],
     };
-  }, [datos, oscuro, texto, modo]);
+  }, [datos, c, texto, modo]);
 
   // datos rapidos
   const { kpis, consumoKpi, stockKpi, agotaKpi } = useMemo(() => {

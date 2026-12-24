@@ -4,6 +4,7 @@ export const CATEGORIAS = [
   ["RECONOCIDA", "Reconocidas"],
   ["NO_RECONOCIDA", "No reconocidas"],
   ["ANULADA", "Anuladas"],
+  ["SIN_FALLA", "Sin falla"],
 ];
 
 export const FORMAS = {
@@ -49,6 +50,13 @@ export const fechaHora = (iso) =>
 export const fechaCorta = (iso) =>
   iso ? new Date(`${iso}T00:00`).toLocaleDateString("es-AR") : "";
 
+/** Cuándo estuvo colocado: "10/7/2026" o "10/7/2026 al 11/7/2026". */
+export const periodoColocado = (item) =>
+  [item.FechaColocadoDesde, item.FechaColocadoHasta]
+    .filter(Boolean)
+    .map(fechaCorta)
+    .join(" al ");
+
 /** "2026-12-15" → "2026-12-16": el filtro "hasta" incluye el día elegido. */
 export function diaSiguiente(fecha) {
   if (!fecha) return "";
@@ -72,8 +80,8 @@ export const totalRepuestos = (resultados) =>
 
 /**
  * Estado de la garantía completa, por categoría de sus códigos:
- * algún pendiente → Pendiente; todos anulados → Anulada; todos no reconocidos o anulados → Rechazada;
- * si no → Resuelta. Sin catálogo todavía → vacío.
+ * algún pendiente → Pendiente; si no, alguno reconocido → Resuelta; alguno no reconocido → Rechazada;
+ * alguno sin falla → Sin falla; todos anulados → Anulada. Sin catálogo todavía → vacío.
  */
 export function resumen(resultados, porId) {
   const cantidad = {
@@ -81,24 +89,28 @@ export function resumen(resultados, porId) {
     RECONOCIDA: 0,
     NO_RECONOCIDA: 0,
     ANULADA: 0,
+    SIN_FALLA: 0,
   };
-  let total = 0;
   for (const [id, n] of Object.entries(resultados)) {
     const c = porId.get(Number(id));
     if (!c) return { texto: "", cat: "gris", clase: "gar-gris" };
     cantidad[c.Categoria] += n;
-    total += n;
   }
   let texto = "Resuelta";
   let cat = "ok";
   if (cantidad.PENDIENTE) {
     texto = "Pendiente";
     cat = "pend";
-  } else if (cantidad.ANULADA === total) {
-    texto = "Anulada";
-    cat = "mal";
-  } else if (cantidad.NO_RECONOCIDA + cantidad.ANULADA === total) {
+  } else if (cantidad.RECONOCIDA) {
+    // queda Resuelta
+  } else if (cantidad.NO_RECONOCIDA) {
     texto = "Rechazada";
+    cat = "mal";
+  } else if (cantidad.SIN_FALLA) {
+    texto = "Sin falla";
+    cat = "gris";
+  } else {
+    texto = "Anulada";
     cat = "mal";
   }
   return { texto, cat, clase: `gar-${cat}` };
@@ -161,7 +173,13 @@ export function erroresFechas(form, colocadoISO) {
   return errores;
 }
 
-const ICONO_ESTADO = { Pendiente: "pend", Resuelta: "ok", Rechazada: "rechazo", Anulada: "anulada" };
+const ICONO_ESTADO = {
+  Pendiente: "pend",
+  Resuelta: "ok",
+  Rechazada: "rechazo",
+  Anulada: "anulada",
+  "Sin falla": "neutro",
+};
 
 /**
  * Resumen de la garantía para la cabecera: estado (texto, clase, ícono), avance
@@ -195,6 +213,8 @@ export function veredicto(c) {
       return { titulo: "Reconocida", detalle: c.Tono === "cortesia" ? "Como cortesía" : null };
     case "ANULADA":
       return { titulo: "Anulada", detalle: c.Descripcion };
+    case "SIN_FALLA":
+      return { titulo: "Sin falla", detalle: "Se revisó y no presenta fallas" };
     default:
       return { titulo: "No reconocida", detalle: c.Descripcion };
   }

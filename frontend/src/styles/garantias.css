@@ -67,8 +67,11 @@
 .gar-garantia.abierta { border-color: var(--gar-borde-abierta); }
 /* resueltas, rechazadas o anuladas: quedan como historial, en tono suave mientras están cerradas */
 .gar-garantia.resuelta:not(.abierta) { box-shadow: none; }
-.gar-garantia.resuelta:not(.abierta) .gar-num,
-.gar-garantia.resuelta:not(.abierta) .gar-cabecera { color: var(--texto-suave); }
+.gar-garantia.resuelta:not(.abierta) .gar-ticket {
+  color: var(--texto-suave);
+  background-color: var(--sup2);
+}
+.gar-garantia.resuelta:not(.abierta) .gar-ticket-cabecera { border-color: var(--borde); }
 
 .gar-cab {
   box-sizing: border-box;      /* el div de "Nueva garantía" no se pasa de ancho por el padding */
@@ -95,8 +98,44 @@
 .gar-cab-fija,
 .gar-cab-fija:hover:not(:disabled) { background-color: transparent; cursor: var(--cur-default); }
 
-.gar-num { font-weight: 700; white-space: nowrap; }
-.gar-cabecera { font-weight: 600; }
+/* título chico arriba y valor abajo; anchos fijos para que las filas queden alineadas */
+.gar-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.gar-ficha-titulo {
+  font-size: var(--fs-mini);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+.gar-ficha-valor { font-size: var(--fs-campo); font-weight: 600; font-variant-numeric: tabular-nums; }
+.gar-ficha-ingreso { width: var(--gar-ingreso-ancho); }
+
+/* talón: número | cabecera, con el troquel (muescas y línea punteada) en el medio */
+.gar-ticket {
+  display: grid;
+  grid-template-columns: var(--gar-ticket-num) var(--gar-ticket-cabecera);
+  flex: none;
+  background-color: var(--gar-ticket-fondo);
+  border-radius: var(--radio-medio);
+  mask:
+    radial-gradient(circle 5px at var(--gar-ticket-num) 0, transparent 95%, currentcolor) top / 100% 51% no-repeat,
+    radial-gradient(circle 5px at var(--gar-ticket-num) 100%, transparent 95%, currentcolor) bottom / 100% 51% no-repeat;
+}
+.gar-ticket .gar-ficha { padding: 6px 14px; }
+.gar-ticket-num .gar-ficha-valor { font-size: var(--fs-ticket); font-weight: 800; }
+.gar-ticket-cabecera { border-left: 2px dashed var(--gar-borde-abierta); }
+.gar-ticket-cabecera .gar-ficha-valor {
+  overflow: hidden;
+  font-size: var(--fs-ticket);
+  text-overflow: ellipsis;
+}
 .gar-suave {
   font-size: var(--fs-chico);
   color: var(--texto-suave);
@@ -164,6 +203,8 @@
   border-radius: 999px;
   white-space: nowrap;
 }
+.gar-item-id b { color: var(--texto-color-prin); }
+.gar-item-sep { margin: 0 7px; opacity: 0.5; }
 .gar-codigo {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -299,7 +340,8 @@
 /* recorrido: Colocado → Recepción → Retiro → Entrega */
 .gar-tiempo {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);   /* 4 pasos, o 5 si tiene "colocado hasta" */
   max-width: 760px;
   margin: 0;
   padding: 0;
@@ -371,7 +413,10 @@
 .gar-campos-info { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* pañol: repuesto (ancho) · cantidad · interno · línea · colocado | falla */
 .gar-campos-carga {
-  grid-template-columns: minmax(0, 2.4fr) repeat(3, minmax(0, 0.8fr)) minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, 2.4fr) repeat(3, minmax(0, 0.8fr)) repeat(2, minmax(0, 1.2fr));
+}
+.gar-campos.gar-campos-carga > .filtro:has(input) {
+  min-width: 0;
 }
 
 .gar-span-2 { grid-column: span 2; }
@@ -491,12 +536,14 @@
 
 @media (max-width: 768px) {
   .gar-cab { flex-wrap: wrap; gap: 6px 12px; }
+  .gar-seccion .plegable-cab { flex-wrap: wrap; }
+  .gar-seccion .gar-desc { flex: 1 1 100%; order: 1; }
   .gar-campos-resolucion,
   .gar-campos-info,
   .gar-campos-carga { grid-template-columns: minmax(0, 1fr); }
   .gar-span-2,
   .gar-span-3 { grid-column: 1 / -1; }
-  .gar-tiempo { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
+  .gar-tiempo { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
   .gar-tiempo li:nth-child(2)::after { display: none; }
 }
 
@@ -526,31 +573,32 @@
   right: calc(-50% + 10px);
 }
 
-/* ---------- filtros de garantías: grilla de 8 columnas, bordes alineados entre filas ----------
-   fila 1: Fecha de · Desde · Hasta · N° garantía · N° ítem · Interno · Línea · Proveedor
-   fila 2: Falla (columnas 1 a 6) · Cabecera (bajo Línea) · Estado (bajo Proveedor) */
+/* ---------- filtros de garantías: grilla de 9 columnas, bordes alineados entre filas ----------
+   fila 1: Fecha de · Desde · Hasta · N° garantía · N° ítem · ID viejo · Interno · Línea · Proveedor
+   fila 2: Repuesto (columnas 1 a 3) · Falla (4 a 7) · Cabecera (bajo Línea) · Estado (bajo Proveedor) */
 @media (min-width: 769px) {
   .filtros .filtros-grupo:has(> .gar-filtro-falla) {
     display: grid;
-    grid-template-columns: auto repeat(2, minmax(0, 1.3fr)) repeat(5, minmax(0, 1fr));
+    grid-template-columns: auto repeat(2, minmax(0, 1.3fr)) repeat(6, minmax(0, 1fr));
     align-items: end;
   }
   .filtros .filtros-grupo:has(> .gar-filtro-falla) > * { min-width: 0; }
   .filtros .filtros-grupo:has(> .gar-filtro-falla) select { width: 100%; }
-  .filtros .filtros-grupo label.filtro.gar-filtro-falla { grid-column: 1 / 7; }
+  .filtros .filtros-grupo label.filtro.gar-filtro-repuesto { grid-column: 1 / 4; }
+  .filtros .filtros-grupo label.filtro.gar-filtro-falla { grid-column: 4 / 8; }
 }
 
 /* ---------- resumen de la garantía: barra · avance | estado, columnas fijas y centradas ---------- */
 .gar-cab-der.gar-resumen {
   display: grid;
   grid-template-columns: var(--gar-col-barra) var(--gar-col-cant) auto var(--gar-col-estado);
-}
-.gar-cab-der.gar-resumen.con-mail {
-  grid-template-columns: var(--gar-col-barra) var(--gar-col-cant) auto var(--gar-col-estado) var(--gar-mail-icono);
   align-items: center;
   justify-items: center;
   column-gap: 10px;
   flex: none;
+}
+.gar-cab-der.gar-resumen.con-mail {
+  grid-template-columns: var(--gar-col-barra) var(--gar-col-cant) auto var(--gar-col-estado) var(--gar-mail-icono);
 }
 .gar-resumen .gar-col-cant { text-align: center; }
 .gar-resumen .gar-col-estado { display: flex; justify-content: center; }
@@ -587,9 +635,17 @@
 .gar-selector-col {
   display: flex;
   flex-direction: column;
+  gap: 16px;                   /* entre grupos: Anuladas y Sin falla comparten columna */
+  min-width: 0;
+}
+.gar-selector-grupo {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
   min-width: 0;
 }
+/* repuesto replegado: solo la cabecera */
+.gar-seccion:has(> .plegable-cab[aria-expanded="false"]) { gap: 0; padding-block: 10px; }
 .gar-selector-titulo {
   padding-bottom: 4px;
   font-size: 0.68rem;
@@ -703,21 +759,12 @@
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 16px;
   align-items: stretch;
-  padding: 14px;
-  background-color: var(--sup2);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-medio);
 }
 .gar-panol-repuesto {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-}
-.gar-panol-cab {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 .gar-panol-linea {
   margin: 0;

@@ -102,7 +102,7 @@ def _controlar_fechas(resolucion: GarantiaResolucionModel, cambios: dict) -> Non
     recepcion = _valor_final(resolucion, cambios, "FechaRecepcion")
     retiro = _valor_final(resolucion, cambios, "FechaRetiroProveedor")
     entrega = _valor_final(resolucion, cambios, "FechaEntregaProveedor")
-    colocado = resolucion.item.FechaColocado
+    colocado = resolucion.item.FechaColocadoDesde
 
     hoy = hoy_local()
     for nombre, fecha in (

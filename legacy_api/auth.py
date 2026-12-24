@@ -1,6 +1,10 @@
+import threading
+from time import monotonic
 from typing import Annotated
 
 from fastapi import Cookie, Depends, HTTPException
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy.orm import make_transient_to_detached
 
 from legacy_api.deps import DB
 from legacy_api.security import leer_token
@@ -11,6 +15,34 @@ from shared.repositories.permisos_repository import secciones_de
 COOKIE = "token"
 T = TipoUsuarioLoginEnum
 
+# Caché corta del usuario (por proceso): si la respuesta sale de caché, autenticar no toca la
+# base. Lo que cambia al usuario llama a olvidar_usuario(); con varios procesos, en los demás
+# el cambio se ve a los _TTL_USUARIO segundos como máximo.
+_TTL_USUARIO = 10.0
+_usuarios: dict[int, tuple[float, UsuarioModel]] = {}
+_candado_usuarios = threading.Lock()
+_COLUMNAS = [a.key for a in sa_inspect(UsuarioModel).column_attrs]
+
+
+def _usuario(db, id_usuario: int) -> UsuarioModel | None:
+    ahora = monotonic()
+    with _candado_usuarios:
+        hit = _usuarios.get(id_usuario)
+    if hit and ahora - hit[0] < _TTL_USUARIO:
+        return db.merge(hit[1], load=False)  # sin consulta: la copia limpia pasa a esta sesión
+    u = db.get(UsuarioModel, id_usuario)
+    if u is not None:
+        copia = UsuarioModel(**{c: getattr(u, c) for c in _COLUMNAS})
+        make_transient_to_detached(copia)
+        with _candado_usuarios:
+            _usuarios[id_usuario] = (ahora, copia)
+    return u
+
+
+def olvidar_usuario(id_usuario: int) -> None:
+    with _candado_usuarios:
+        _usuarios.pop(id_usuario, None)
+
 
 def usuario_actual(
     db: DB,
@@ -19,7 +51,7 @@ def usuario_actual(
     datos = leer_token(token) if token else None
     if not datos:
         raise HTTPException(401, "No autenticado")
-    u = db.get(UsuarioModel, int(datos["sub"]))
+    u = _usuario(db, int(datos["sub"]))
     if not u or not u.Activo:
         raise HTTPException(401, "No autenticado")
     # "Cerrar sesiones" (panel Admin): un token anterior a esa fecha ya no vale

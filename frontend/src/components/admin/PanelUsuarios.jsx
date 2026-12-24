@@ -134,8 +134,8 @@ export default function PanelUsuarios() {
     ejecutar(patch(`${admin_usuarios_ep}/${id}`, cuerpo), mensaje);
 
   function cambiarRol(u, tipo) {
-    // pasar a Pañol sin cabecera: se guarda recién cuando se elige la cabecera
-    if (tipo === rolConCabecera && !u.cabecera) {
+    // pasar a Pañol: se guarda recién cuando se elige la cabecera
+    if (tipo === rolConCabecera && u.tipo !== rolConCabecera) {
       setPasandoAPanol(u.id);
       return;
     }
@@ -204,14 +204,14 @@ export default function PanelUsuarios() {
                 render: (u) =>
                   u.tipo === rolConCabecera || pasandoAPanol === u.id ? (
                     <Desplegable
-                      valor={u.cabecera ?? ""}
+                      valor={pasandoAPanol === u.id ? "" : (u.cabecera ?? "")}
                       onCambio={(v) => cambiarCabecera(u, v)}
                       opciones={cabeceras}
                       vacio="Elegir…"
                       aria-label={`Cabecera de ${u.usuario}`}
                     />
                   ) : (
-                    "—"
+                    (u.cabecera ?? "—")
                   ),
               },
               {

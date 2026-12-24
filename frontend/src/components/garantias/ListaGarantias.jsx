@@ -62,6 +62,7 @@ export default function ListaGarantias({ filtros, editable = false }) {
   }, [clave, visible, filtros, pagina]);
 
   const cargando = resultado.visible !== visible;
+  const porItem = !!(filtros?.item || filtros?.id_viejo); // buscó un repuesto puntual: viene abierta
   const totalPaginas = Math.max(1, Math.ceil(resultado.total / POR_PAGINA));
 
   return (
@@ -76,10 +77,10 @@ export default function ListaGarantias({ filtros, editable = false }) {
         )}
         {resultado.items.map((g) => (
           <GarantiaDesplegable
-            key={`${g.IDGarantia}-${!!filtros?.item}`}
+            key={`${g.IDGarantia}-${porItem}`}
             garantia={g}
             editable={editable}
-            abrir={!!filtros?.item}
+            abrir={porItem}
           />
         ))}
       </div>

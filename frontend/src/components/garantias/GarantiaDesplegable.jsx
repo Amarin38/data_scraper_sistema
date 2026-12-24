@@ -9,6 +9,7 @@ import Badge from "../controles/Badge.jsx";
 import BadgeNuevo from "../controles/BadgeNuevo.jsx";
 import Boton from "../controles/Boton.jsx";
 import Mensaje from "../controles/Mensaje.jsx";
+import FichaCab from "./FichaCab.jsx";
 import FormResolucion from "./FormResolucion.jsx";
 import {
   estadoGarantia,
@@ -125,13 +126,17 @@ export default function GarantiaDesplegable({
           className={`flecha ${abierta ? "asc" : "desc"}`}
           aria-hidden="true"
         />
-        <span className="gar-num">Garantía N° {id}</span>
-        <span className="gar-cabecera">{garantia.Cabecera ?? "—"}</span>
-        <span className="gar-suave">
-          Ingresó {fechaHora(garantia.FechaIngreso)}
+        <span className="gar-ticket">
+          <FichaCab titulo="Garantía N°" clase="gar-ticket-num">{id}</FichaCab>
+          <FichaCab titulo="Cabecera" clase="gar-ticket-cabecera">
+            {garantia.Cabecera ?? "—"}
+          </FichaCab>
         </span>
+        <FichaCab titulo="Ingresó" clase="gar-ficha-ingreso">
+          {fechaHora(garantia.FechaIngreso)}
+        </FichaCab>
         {garantia.Legajo && (
-          <span className="gar-suave">Legajo {garantia.Legajo}</span>
+          <FichaCab titulo="Legajo">{garantia.Legajo}</FichaCab>
         )}
         <span className={`gar-cab-der gar-resumen ${mail ? "con-mail" : ""}`.trim()}>
           <span className="gar-barra" title={estado.detalle}>
@@ -177,7 +182,11 @@ export default function GarantiaDesplegable({
           )}
           {items.map((item) =>
             editable ? (
-              <SeccionItem key={item.IDGarantiaItem} item={item}>
+              <SeccionItem
+                key={item.IDGarantiaItem}
+                item={item}
+                abierto={items.length === 1}
+              >
                 <FormResolucion
                   key={recargas}
                   item={item}
@@ -186,7 +195,11 @@ export default function GarantiaDesplegable({
                 />
               </SeccionItem>
             ) : (
-              <RepuestoPanol key={item.IDGarantiaItem} item={item} />
+              <RepuestoPanol
+                key={item.IDGarantiaItem}
+                item={item}
+                abierto={items.length === 1}
+              />
             ),
           )}
         </div>

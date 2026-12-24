@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from legacy_api.auth import REQ_OWNER
 from legacy_api.deps import DB
+from legacy_api.auth import olvidar_usuario
 from legacy_api.schemas.admin import (
     OpcionesUsuarioOut,
     UsuarioAdminOut,
@@ -33,7 +34,9 @@ def _salida(u: UsuarioModel) -> UsuarioAdminOut:
 
 
 def _cabecera_para(tipo: Rol, cabecera: CabecerasGarantiaEnum | None):
-    """Panol necesita cabecera; los demás roles no la llevan."""
+    """Pañol elige cabecera, Revisor siempre es Megabus y los demás roles no llevan."""
+    if tipo == Rol.REVISOR:
+        return CabecerasGarantiaEnum.MEGABUS
     if tipo != Rol.PANOL:
         return None
     if cabecera is None:
@@ -102,5 +105,6 @@ def editar_usuario(id_usuario: int, body: UsuarioEditarIn, db: DB, u: REQ_OWNER)
     if body.cerrar_sesiones or (body.password and not yo):
         usuario.SesionDesde = datetime.now(UTC)
     db.commit()
+    olvidar_usuario(usuario.IDUsuario)
     db.refresh(usuario)
     return _salida(usuario)

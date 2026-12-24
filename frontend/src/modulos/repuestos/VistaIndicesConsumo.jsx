@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import Grafico from "../../components/grafico/Grafico.jsx";
 import Datos from "../../components/controles/Datos.jsx";
 import { fmt_numero } from "../../constants.js";
-import { useTemaOscuro } from "../../hooks/useTemaOscuro.js";
+import { useColoresGrafico } from "../../hooks/useColoresGrafico.js";
 
 const ROJO = "#d64545";
 const VERDE = "#2e9e5b";
@@ -79,7 +79,7 @@ function tooltip(f) {
 }
 
 export default function VistaIndicesConsumo({ datos }) {
-  const oscuro = useTemaOscuro();
+  const c = useColoresGrafico();
 
   // una fila por cabecera, ordenada por relativo (desempate por índice)
   const filas = useMemo(
@@ -104,10 +104,10 @@ export default function VistaIndicesConsumo({ datos }) {
   );
 
   const option = useMemo(() => {
-    const texto = oscuro ? "#e5e7eb" : "#1f2937";
-    const tenue = oscuro ? "#9ca3af" : "#6b7280";
-    const eje = oscuro ? "#4b5563" : "#9ca3af";
-    const grilla = oscuro ? "#263349" : "#eef2f7";
+    const texto = c.texto;
+    const tenue = c.suave;
+    const eje = c.tenue;
+    const grilla = c.grilla;
 
     // eje log2 en enteros (×0,5 · ×1 · ×2); 1 unidad de margen para la etiqueta
     const logs = filas.map((f) => log2(f.rel));
@@ -117,8 +117,6 @@ export default function VistaIndicesConsumo({ datos }) {
     return {
       tooltip: {
         trigger: "item",
-        backgroundColor: oscuro ? "#1f2937" : "#fff",
-        borderColor: oscuro ? "#374151" : "#e2e8f0",
         textStyle: { color: texto, fontSize: 12 },
         formatter: ({ dataIndex }) => tooltip(filas[dataIndex]),
       },
@@ -189,7 +187,7 @@ export default function VistaIndicesConsumo({ datos }) {
         },
       ],
     };
-  }, [filas, oscuro]);
+  }, [filas, c]);
 
   const kpis = useMemo(() => {
     const global = Number(datos[0]?.IndiceGlobal) * 100;

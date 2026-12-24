@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { DayPicker } from "react-day-picker";
-import { es } from "react-day-picker/locale";
-import "react-day-picker/style.css";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import Boton from "./Boton.jsx";
 import { useValidacion } from "./useValidacion.js";
+
+// el calendario va aparte y se precarga al acercarse al campo (ver Calendario.jsx)
+const cargarCalendario = () => import("./Calendario.jsx");
+const Calendario = lazy(cargarCalendario);
 
 const ANCHO_POPUP = 330; // ancho aproximado del calendario con su padding
 
@@ -68,6 +69,7 @@ export default function CampoFecha({
   // al abrir, mide el lugar disponible y elige de qué lado desplegar
   function alternar() {
     if (!abierto) {
+      cargarCalendario(); // por si se abrió sin pasar el mouse (teclado, táctil)
       const r = ref.current.getBoundingClientRect();
       const cabe = {
         izquierda: r.left + ANCHO_POPUP <= window.innerWidth,
@@ -164,6 +166,8 @@ export default function CampoFecha({
             type="button"
             aria-label="Abrir calendario"
             aria-expanded={abierto}
+            onPointerEnter={cargarCalendario}
+            onFocus={cargarCalendario}
             onClick={alternar}
           >
             <svg
@@ -186,37 +190,38 @@ export default function CampoFecha({
       </div>
 
       {abierto && (
-        <div className={`selector-popup ${lado}`}>
-          <DayPicker
-            mode="single"
-            locale={es}
-            captionLayout="dropdown"
-            startMonth={new Date(1990, 0)}
-            endMonth={new Date()}
-            defaultMonth={aDate(valor) ?? aDate(tope)}
-            selected={aDate(valor)}
-            disabled={deshabilitados}
-            onSelect={(d) => {
-              setError(null);
-              onCommit(d ? aTexto(d) : "");
-              setAbierto(false);
-            }}
-          />
-          {valor && (
-            <Boton
-              chico
-              variante="sutil"
-              clase="selector-limpiar"
-              onClick={() => {
+        // el Suspense envuelve todo el popup: aparece (con su animación) recién
+        // cuando el calendario está listo, nunca vacío
+        <Suspense fallback={null}>
+          <div className={`selector-popup ${lado}`}>
+            <Calendario
+              startMonth={new Date(1990, 0)}
+              endMonth={new Date()}
+              defaultMonth={aDate(valor) ?? aDate(tope)}
+              selected={aDate(valor)}
+              disabled={deshabilitados}
+              onSelect={(d) => {
                 setError(null);
-                onCommit("");
+                onCommit(d ? aTexto(d) : "");
                 setAbierto(false);
               }}
-            >
-              Limpiar
-            </Boton>
-          )}
-        </div>
+            />
+            {valor && (
+              <Boton
+                chico
+                variante="sutil"
+                clase="selector-limpiar"
+                onClick={() => {
+                  setError(null);
+                  onCommit("");
+                  setAbierto(false);
+                }}
+              >
+                Limpiar
+              </Boton>
+            )}
+          </div>
+        </Suspense>
       )}
     </div>
   );

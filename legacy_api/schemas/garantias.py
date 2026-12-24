@@ -32,7 +32,8 @@ class GarantiaItemIn(BaseModel):
     Cantidad: int = Field(gt=0, le=100_000)
     Linea: int = Field(gt=0, le=2_147_483_647)  # integer de Postgres
     Interno: int = Field(gt=0, le=2_147_483_647)
-    FechaColocado: date
+    FechaColocadoDesde: date
+    FechaColocadoHasta: date | None = None  # si se sacó del coche otro día
     Detalle: _texto(1000)
 
 
@@ -111,11 +112,13 @@ class ResolucionOut(_DesdeORM):
 
 class GarantiaItemOut(_DesdeORM):
     IDGarantiaItem: int
+    IDsViejos: int | None
     repuesto: RepuestoGarantiaOut = Field(serialization_alias="Repuesto")
     Cantidad: int
     Linea: int | None
     Interno: int | None
-    FechaColocado: date | None
+    FechaColocadoDesde: date | None
+    FechaColocadoHasta: date | None
     Detalle: str | None
     resolucion: ResolucionOut = Field(serialization_alias="Resolucion")
     Proveedores: list[
@@ -161,11 +164,13 @@ class ResolucionPanolOut(_DesdeORM):
 
 class GarantiaItemPanolOut(_DesdeORM):
     IDGarantiaItem: int
+    IDsViejos: int | None
     repuesto: RepuestoGarantiaOut = Field(serialization_alias="Repuesto")
     Cantidad: int
     Linea: int | None
     Interno: int | None
-    FechaColocado: date | None
+    FechaColocadoDesde: date | None
+    FechaColocadoHasta: date | None
     Detalle: str | None
     resolucion: ResolucionPanolOut = Field(serialization_alias="Resolucion")
 

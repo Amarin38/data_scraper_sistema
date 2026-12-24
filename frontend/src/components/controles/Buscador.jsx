@@ -56,7 +56,7 @@ export default function Buscador({
         list={id}
         value={valor}
         onChange={cambiar}
-        placeholder={placeholder}
+        placeholder={valor ? "" : placeholder}
         aria-label={etiqueta ?? placeholder}
         disabled={disabled}
         autoComplete="off"

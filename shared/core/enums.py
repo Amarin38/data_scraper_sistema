@@ -77,6 +77,7 @@ class EstadoGarantiaEnum(StrEnum):
     PENDIENTE = "PENDIENTE"
     RESUELTA = "RESUELTA"
     ANULADA = "ANULADA"
+    SIN_FALLA = "SIN_FALLA"
     RECHAZADA = "RECHAZADA"
 
 
@@ -254,3 +255,4 @@ class CategoriaResolucionEnum(StrEnum):
     RECONOCIDA = "RECONOCIDA"  # GR-x
     NO_RECONOCIDA = "NO_RECONOCIDA"  # GNR-x
     ANULADA = "ANULADA"  # ERR-x
+    SIN_FALLA = "SIN_FALLA"

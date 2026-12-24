@@ -1,4 +1,4 @@
-"""Repuestos que cada proveedor tiene retirados y sin resolver, y registro de los reclamos."""
+"""Repuestos que cada proveedor retiró en garantía y no entregó, y registro de los reclamos."""
 
 from dataclasses import dataclass
 from datetime import date
@@ -20,7 +20,7 @@ from shared.db.models.repuesto_model import RepuestoModel
 
 from .comun import ZONA_AR, guardar
 
-CODIGOS_RECLAMO = ("P-2", "P-3")  # En curso y Facturado: el repuesto está en manos del proveedor
+CODIGOS_RECLAMO = ("P-3", "GNR-5")  # En curso y Facturado
 
 
 @dataclass(frozen=True)
@@ -35,12 +35,13 @@ class Pendiente:
     Descripcion: str | None
     Cantidad: int
     Estado: str  # descripción del código: En curso, Facturado
-    Retiro: date
+    Retiro: date  # fecha de retiro del proveedor: desde ahí se cuentan los días
     Cabecera: str | None
 
 
 def pendientes(db: Session, id_proveedor: int | None = None) -> list[Pendiente]:
-    """Ítems en P-2/P-3 con fecha de retiro, de proveedores activos, más viejos primero."""
+    """Ítems En curso o Facturados con fecha de retiro, sin fecha de entrega y con al menos un proveedor
+    activo asignado (un ítem con dos proveedores aparece en los dos reclamos)."""
     consulta = (
         select(
             ProveedorModel.IDProveedor,
@@ -69,13 +70,15 @@ def pendientes(db: Session, id_proveedor: int | None = None) -> list[Pendiente]:
         .join(RepuestoModel, RepuestoModel.IDRepuesto == GarantiaItemModel.IDRepuesto)
         .where(
             CodigoResolucionModel.Codigo.in_(CODIGOS_RECLAMO),
-            GarantiaResolucionModel.FechaRetiroProveedor.is_not(None),
+            GarantiaResolucionModel.FechaRetiroProveedor.is_not(None),  # el proveedor lo tiene
+            GarantiaResolucionModel.FechaEntregaProveedor.is_(None),  # y todavía no lo devolvió
             ProveedorModel.Activo,
         )
         .order_by(ProveedorModel.IDProveedor, GarantiaResolucionModel.FechaRetiroProveedor)
     )
     if id_proveedor is not None:
         consulta = consulta.where(ProveedorModel.IDProveedor == id_proveedor)
+
     return [
         Pendiente(**{**f._asdict(), "Cabecera": getattr(f.Cabecera, "value", f.Cabecera)})
         for f in db.execute(consulta)

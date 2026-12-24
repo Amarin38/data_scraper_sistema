@@ -1,5 +1,6 @@
 """Reclamo automático a proveedores: un mail por proveedor con todos los repuestos que
-tiene retirados y siguen En curso o Facturado (P-2, P-3).
+retiró en garantía y todavía no entregó: En curso o Facturado (P-3, GNR-5), con fecha de
+retiro y sin fecha de entrega.
 
 Cuándo: los días se cuentan desde la fecha de retiro del repuesto más viejo del proveedor;
 el primer aviso a los 15 días y después cada 5 (15, 20, 25, …). Si un aviso cae en fin de
@@ -53,8 +54,10 @@ def _sin_ceros(v) -> str:
     return str(int(s)) if s.isdigit() else s
 
 
-def _gravedad(dias: int) -> tuple[str, str, str]:
+def _gravedad(dias: int | str) -> tuple[str, str, str]:
     """(color, fondo, palabra) según los días: 60+ muy atrasado, 30+ atrasado, menos pendiente."""
+    dias = int(dias) if isinstance(dias, str) else dias
+
     if dias >= 60:
         return "#991b1b", "#fee2e2", "Muy atrasado"
     if dias >= 30:
@@ -62,7 +65,7 @@ def _gravedad(dias: int) -> tuple[str, str, str]:
     return "#b45309", "#fef3c7", "Pendiente"
 
 
-def _dias(n: int) -> str:
+def _dias(n: int | str) -> str:
     return "1 día" if n == 1 else f"{n} días"
 
 
@@ -94,22 +97,29 @@ def armar(razon_social: str, items: list, hoy: date) -> tuple[str, str, str]:
     resumen = (
         f"Tienen {que} ({unidades} unidad{'es' if unidades != 1 else ''}) retirado{'s' if n != 1 else ''} "
         f"en garantía que todavía no devolvieron ni resolvieron. "
-        + (f"Lo tienen desde hace {_dias(peor)}." if n == 1 else f"El más atrasado lleva {_dias(peor)}.")
+        + (
+            f"Lo tienen desde hace {_dias(peor)}."
+            if n == 1
+            else f"El más atrasado lleva {_dias(peor)}."
+        )
     )
     pedido = (
-        "Por favor, respondan este mail indicando el estado de cada repuesto "
-        "o envíenlos a la brevedad."
+        "Por favor, indicar via WhatsApp al teléfono +54 11 3336-1716,"
+        "el estado de cada repuesto o envíenlos a la brevedad."
     )
 
-    texto = "\n".join(
-        [razon_social, "", resumen, ""]
-        + [
-            f"* {_dias(f['dias']).upper()} — {f['codigo']} {f['descripcion']} (x{f['cantidad']})\n"
-            f"  Retirado el {f['retiro']} · {f['estado']} · Garantía N° {f['garantia']}, ítem {f['item']}"
-            for f in filas
-        ]
-        + ["", pedido, "", "División Garantías"]
-    ) + "\n"
+    texto = (
+        "\n".join(
+            [razon_social, "", resumen, ""]
+            + [
+                f"* {_dias(f['dias']).upper()} — {f['codigo']} {f['descripcion']} (x{f['cantidad']})\n"
+                f"  Retirado el {f['retiro']} · {f['estado']} · Garantía N° {f['garantia']}, ítem {f['item']}"
+                for f in filas
+            ]
+            + ["", pedido, "", "División Garantías"]
+        )
+        + "\n"
+    )
 
     e = escape
     tarjetas = []
@@ -165,7 +175,9 @@ def armar(razon_social: str, items: list, hoy: date) -> tuple[str, str, str]:
     return asunto, texto, html
 
 
-def correr(db: Session, hoy: date, *, simular=False, forzar=False, id_proveedor=None) -> int:
+def correr(
+    db: Session, hoy: date, *, simular=False, forzar=False, id_proveedor=None
+) -> int:
     """Manda los reclamos que correspondan. Devuelve la cantidad de fallos."""
     por_proveedor: dict[int, list] = defaultdict(list)
     for p in reclamos.pendientes(db, id_proveedor):
@@ -174,8 +186,8 @@ def correr(db: Session, hoy: date, *, simular=False, forzar=False, id_proveedor=
 
     fallos = 0
     for id_prov, items in por_proveedor.items():
-        primero = items[0]  # vienen ordenados por fecha de retiro
-        base = primero.Retiro
+        primero = items[0]
+        base = min(i.Retiro for i in items)  # el retiro más viejo
         if not forzar and not corresponde(base, hoy, ultimos.get(id_prov)):
             continue
         destinos = destinatarios(primero.Mail)
@@ -197,15 +209,23 @@ def correr(db: Session, hoy: date, *, simular=False, forzar=False, id_proveedor=
         reclamos.registrar(
             db, id_prov, destino=", ".join(destinos), repuestos=len(items), error=error
         )
-        print(("ERROR " if error else "ok    ") + resumen + (f" · {error}" if error else ""))
+        print(
+            ("ERROR " if error else "ok    ")
+            + resumen
+            + (f" · {error}" if error else "")
+        )
         fallos += bool(error)
     return fallos
 
 
 def main() -> None:
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    a.add_argument("--simular", action="store_true", help="no manda ni registra: muestra qué haría")
-    a.add_argument("--forzar", action="store_true", help="ignora el calendario (15, 20, 25…)")
+    a.add_argument(
+        "--simular", action="store_true", help="no manda ni registra: muestra qué haría"
+    )
+    a.add_argument(
+        "--forzar", action="store_true", help="ignora el calendario (15, 20, 25…)"
+    )
     a.add_argument("--proveedor", type=int, help="solo este IDProveedor")
     args = a.parse_args()
 
@@ -213,7 +233,11 @@ def main() -> None:
     hoy = datetime.now(ZONA_AR).date()
     with Session(engine) as db:
         fallos = correr(
-            db, hoy, simular=args.simular, forzar=args.forzar, id_proveedor=args.proveedor
+            db,
+            hoy,
+            simular=args.simular,
+            forzar=args.forzar,
+            id_proveedor=args.proveedor,
         )
     sys.exit(1 if fallos else 0)
 

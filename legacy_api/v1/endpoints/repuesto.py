@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from legacy_api.deps import DB
+from legacy_api.cache import cachear
 from legacy_api.exports import exportacion, limpiar_nombre
 from legacy_api.schemas.repuesto_schema import (
     RepuestoOffsetOut,
@@ -23,6 +24,7 @@ COLUMNAS_EXPORT = [c for c in RepuestoOut.model_fields if c != "IDRepuesto"]
     status_code=200,
     summary="Lista todos los repuestos.",
 )
+@cachear(RepuestoOffsetOut)
 def listar(
     db: DB,
     conjunto: str | None = None,
@@ -41,6 +43,7 @@ def listar(
     status_code=200,
     summary="Devuelve todos los conjuntos de los repuestos.",
 )
+@cachear(list[str])
 def get_conjuntos(db: DB):
     return repo.get_distinct_by_col(db, RepuestoModel.Conjunto)
 

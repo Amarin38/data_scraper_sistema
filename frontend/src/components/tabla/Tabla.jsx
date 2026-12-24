@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import BotonDescargar from "../botones/BotonDescargar.jsx";
 import EstadoCarga from "../controles/EstadoCarga.jsx";
 import Spinner from "../controles/Spinner.jsx";
@@ -55,10 +55,17 @@ export default function Tabla({
     setCursores([null]);
   }
 
+  // filtros con los que salió el último pedido: en la primera carga o si cambió solo la página
+  // o el orden se pide al instante; los 300 ms de espera quedan para cuando cambian los filtros (tipeo)
+  const filtrosPedidos = useRef(null);
+
   useEffect(() => {
     if (!filtros) return;
     let cancelado = false;
+    const espera =
+      filtrosPedidos.current === null || filtrosPedidos.current === filtros ? 0 : 300;
     const t = setTimeout(() => {
+      filtrosPedidos.current = filtros;
       const c = cursores[pagina];
       const params =
         paginacion === "cursor"
@@ -83,7 +90,7 @@ export default function Tabla({
         .finally(() => {
           if (!cancelado) setCargando(false);
         });
-    }, 300);
+    }, espera);
     return () => {
       cancelado = true;
       clearTimeout(t);

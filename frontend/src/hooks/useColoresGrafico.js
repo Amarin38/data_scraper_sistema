@@ -6,7 +6,7 @@ const VARIABLES = {
   texto: "--texto-fuerte",
   suave: "--texto-suave",
   tenue: "--texto-tenue",
-  grilla: "--linea-fila",
+  grilla: "--linea-grafico",
   sup: "--sup",
   fondo: "--pop-fondo",
   borde: "--pop-borde",

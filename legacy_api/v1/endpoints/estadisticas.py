@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from fastapi import APIRouter, HTTPException
 
 from legacy_api.deps import DB
+from legacy_api.cache import cachear
 from legacy_api.schemas.estadisticas_schema import (
     CoberturaOut,
     CochesReincidentesOut,
@@ -36,6 +37,7 @@ DESDE_HISTORIAL = date(2000, 1, 1)
     status_code=200,
     summary="Devuelve los indices de consumo de un repuesto.",
 )
+@cachear(list[IndiceConsumoOut])
 def mostrar_indices(id_repuesto: int, db: DB):
     return repo_indice.listar_por_repuesto(db, id_repuesto)
 
@@ -57,6 +59,7 @@ def _filas_prevision(db, id_repuesto, consumo_desde, consumo_hasta):
     status_code=200,
     summary="Devuelve las previsiones de un repuesto (guardadas, o recalculadas si se pasa un rango de consumo).",
 )
+@cachear(list[PrevisionOut])
 def mostrar_previsiones(
     id_repuesto: int,
     db: DB,
@@ -72,6 +75,7 @@ def mostrar_previsiones(
     status_code=200,
     summary="Stock actual, stock objetivo a 3/6/12 meses y fecha estimada de agotamiento.",
 )
+@cachear(CoberturaOut)
 def mostrar_cobertura(
     id_repuesto: int,
     db: DB,
@@ -88,6 +92,7 @@ def mostrar_cobertura(
     status_code=200,
     summary="Consumo mensual por año de un repuesto, índice por mes y patrón estacional (mismo período que la previsión).",
 )
+@cachear(EstacionalidadOut)
 def mostrar_estacionalidad(
     id_repuesto: int,
     db: DB,
@@ -112,6 +117,7 @@ def mostrar_estacionalidad(
     status_code=200,
     summary="Devuelve la duracion de un repuesto.",
 )
+@cachear(DuracionRepuestosOut)
 def mostrar_duraciones(
     id_repuesto: int,
     db: DB,
@@ -129,6 +135,7 @@ def mostrar_duraciones(
     status_code=200,
     summary="Devuelve los coches reincidentes dada la duración de los repuestos.",
 )
+@cachear(CochesReincidentesOut)
 def mostrar_reincidentes(id_repuesto: int, db: DB):
     return repo_duraciones.listar_coches_reincidentes(db, id_repuesto)
 
@@ -137,6 +144,7 @@ def mostrar_reincidentes(id_repuesto: int, db: DB):
     "/duracion-cabeceras/{id_repuesto}",
     response_model=DuracionCabecerasOut,
 )
+@cachear(DuracionCabecerasOut)
 def mostrar_duracion_cabeceras(
     id_repuesto: int,
     db: DB,

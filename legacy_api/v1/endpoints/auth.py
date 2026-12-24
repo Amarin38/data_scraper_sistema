@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from datetime import date
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -5,6 +6,7 @@ from sqlalchemy import select
 
 from legacy_api.auth import COOKIE, USUARIO
 from legacy_api.deps import DB
+from legacy_api.auth import olvidar_usuario
 from legacy_api.schemas.auth_schema import LoginIn, PreferenciasIn
 from legacy_api.security import DURACION_HORAS, crear_token, verificar
 from shared.db.models.usuario_model import UsuarioModel
@@ -49,7 +51,11 @@ def login(datos: LoginIn, request: Request, response: Response, db: DB):
 
 
 @router.post("/logout")
-def logout(response: Response):
+def logout(response: Response, u: USUARIO, db: DB):
+    # Cierra todas las sesiones del usuario: un token con iat anterior deja de valer (ver usuario_actual)
+    u.SesionDesde = datetime.now(UTC)
+    db.commit()
+    olvidar_usuario(u.IDUsuario)
     response.delete_cookie(COOKIE, path="/")
     return {"ok": True}
 
@@ -70,4 +76,5 @@ def guardar_preferencias(
     if datos.acento is not None:
         u.Acento = datos.acento
     db.commit()
+    olvidar_usuario(u.IDUsuario)
     return _perfil(u, db)

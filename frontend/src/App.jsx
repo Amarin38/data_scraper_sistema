@@ -16,24 +16,17 @@ import {
   comparador_ep,
 } from "./constants.js";
 import LoginPage from "./modulos/LoginPage.jsx";
+import { PAGINAS } from "./modulos/paginas.js";
 
-const InicioPage = lazy(() => import("./modulos/InicioPage.jsx"));
-const RepuestosPage = lazy(
-  () => import("./modulos/repuestos/RepuestosPage.jsx"),
-);
-const FichaStockPage = lazy(() => import("./modulos/FichaStockPage.jsx"));
-const ParqueMovilPage = lazy(() => import("./modulos/ParqueMovilPage.jsx"));
-const AdminPage = lazy(() => import("./modulos/admin/AdminPage.jsx"));
-const CargarGarantiaPage = lazy(
-  () => import("./modulos/garantias/CargarGarantiaPage.jsx"),
-);
-const GarantiasPage = lazy(
-  () => import("./modulos/garantias/GarantiasPage.jsx"),
-);
-const MaestrosPage = lazy(() => import("./modulos/maestros/MaestrosPage.jsx"));
-const ComparadorPage = lazy(
-  () => import("./modulos/comparador/ComparadorPage.jsx"),
-);
+const InicioPage = lazy(PAGINAS[inicio_ep]);
+const RepuestosPage = lazy(PAGINAS[repuestos_ep]);
+const FichaStockPage = lazy(PAGINAS[ficha_stock_ep]);
+const ParqueMovilPage = lazy(PAGINAS[parque_movil_ep]);
+const AdminPage = lazy(PAGINAS[admin_ep]);
+const CargarGarantiaPage = lazy(PAGINAS[cargar_garantia_ep]);
+const GarantiasPage = lazy(PAGINAS[garantias_ep]);
+const MaestrosPage = lazy(PAGINAS[maestros_ep]);
+const ComparadorPage = lazy(PAGINAS[comparador_ep]);
 
 function Protegida() {
   const { usuario, cargando } = useAuth();

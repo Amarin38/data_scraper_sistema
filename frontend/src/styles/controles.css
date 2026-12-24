@@ -523,3 +523,31 @@ textarea.control {
   outline: none;
   box-shadow: 0 0 0 2px var(--sup), 0 0 0 4px var(--acento);
 }
+
+/* ---------- Plegable: cabecera que abre y cierra un bloque ---------- */
+.plegable-cab.plegable-cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-medio);
+  background: transparent;
+  box-shadow: none;
+  color: var(--texto-color-prin);
+  font: inherit;
+  text-align: left;
+  cursor: var(--cur-pointer);
+}
+.plegable-cab.plegable-cab:hover:not(:disabled) {
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+.plegable-cab.plegable-cab:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 4px;
+}

@@ -28,6 +28,12 @@ const FILTROS_MIS = [
   { tipo: "texto", campo: "item", etiqueta: "N° ítem", placeholder: "Buscar…" },
   {
     tipo: "texto",
+    campo: "id_viejo",
+    etiqueta: "ID viejo",
+    placeholder: "Buscar…",
+  },
+  {
+    tipo: "texto",
     campo: "repuesto",
     etiqueta: "Repuesto",
     placeholder: "Código o descripción",
@@ -41,6 +47,8 @@ const FILTROS_MIS = [
   FILTRO_ESTADO,
 ];
 const ESPERA_FILTROS = 300; // Filtros avisa en cada tecla: se pide cuando se deja de escribir
+// campos de "Mis garantías" que se escriben: esos esperan; estado y la primera carga van al instante
+const TEXTOS_MIS = new Set(["id_viejo", "id", "item", "repuesto", "legajo"]);
 const numero = (v) => (/^\d+$/.test(v.trim()) ? v.trim() : ""); // si no es número, el filtro no va
 
 const VISTAS = [
@@ -61,7 +69,8 @@ const itemVacio = () => ({
   Cantidad: "1",
   Linea: "",
   Interno: "",
-  FechaColocado: "",
+  FechaColocadoDesde: "",
+  FechaColocadoHasta: "",
   Detalle: "",
 });
 
@@ -97,17 +106,25 @@ export default function CargarGarantiaPage() {
   const [valoresMis, setValoresMis] = useState(null);
   const [establesMis, setEstablesMis] = useState(null);
   useEffect(() => {
-    const t = setTimeout(() => setEstablesMis(valoresMis), ESPERA_FILTROS);
+    if (!valoresMis || valoresMis === establesMis) return;
+    const tipeo =
+      establesMis !== null &&
+      Object.keys(valoresMis).some(
+        (k) => TEXTOS_MIS.has(k) && valoresMis[k] !== establesMis[k],
+      );
+    const t = setTimeout(() => setEstablesMis(valoresMis), tipeo ? ESPERA_FILTROS : 0);
     return () => clearTimeout(t);
-  }, [valoresMis]);
+  }, [valoresMis, establesMis]);
   const filtrosMis = useMemo(
     () =>
       establesMis && {
         ...establesMis,
         id: numero(establesMis.id),
         item: numero(establesMis.item),
+        id_viejo: numero(establesMis.id_viejo),
         repuesto: establesMis.repuesto.trim(),
         legajo: establesMis.legajo.trim(),
+        mias: true,
         version,
       },
     [establesMis, version],
@@ -145,7 +162,8 @@ export default function CargarGarantiaPage() {
           Cantidad: Number(i.Cantidad),
           Linea: Number(i.Linea),
           Interno: Number(i.Interno),
-          FechaColocado: i.FechaColocado,
+          FechaColocadoDesde: i.FechaColocadoDesde,
+          FechaColocadoHasta: i.FechaColocadoHasta || null,
           Detalle: i.Detalle.trim(),
         })),
       });
@@ -225,7 +243,7 @@ export default function CargarGarantiaPage() {
             <Paso
               numero={2}
               titulo="¿Qué repuestos van a garantía?"
-              ayuda="Uno por repuesto; podés agregar varios en el mismo envío. Todos los datos son obligatorios."
+              ayuda="Uno por repuesto; podés agregar varios en el mismo envío. Todo es obligatorio, menos «Colocado hasta»."
             >
               {items.map((i, n) => (
                 <section key={i.uid} className="gar-seccion">
@@ -288,11 +306,17 @@ export default function CargarGarantiaPage() {
                       placeholder="Ej. 106"
                     />
                     <CampoFecha
-                      titulo="Colocado"
-                      valor={i.FechaColocado}
+                      titulo="Colocado desde"
+                      valor={i.FechaColocadoDesde}
                       min={minimo}
-                      onCommit={(v) => ponerItem(i.uid, "FechaColocado", v)}
+                      onCommit={(v) => ponerItem(i.uid, "FechaColocadoDesde", v)}
                       requerido
+                    />
+                    <CampoFecha
+                      titulo="Colocado hasta"
+                      valor={i.FechaColocadoHasta}
+                      min={i.FechaColocadoDesde || minimo}
+                      onCommit={(v) => ponerItem(i.uid, "FechaColocadoHasta", v)}
                     />
                     <AreaTexto
                       titulo="Falla"

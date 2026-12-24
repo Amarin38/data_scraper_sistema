@@ -5,6 +5,7 @@ import Datos from "../../components/controles/Datos.jsx";
 import Mensaje from "../../components/controles/Mensaje.jsx";
 import Pestanas from "../../components/controles/Pestanas.jsx";
 import { fmt_numero } from "../../constants.js";
+import { useColoresGrafico } from "../../hooks/useColoresGrafico.js";
 import ListaCabeceras from "./ListaCabeceras.jsx";
 
 const UMBRAL_DISCONTINUADO_ANIOS = 2;
@@ -66,6 +67,7 @@ export default function VistaDuracionRepuestos({
     };
   }, [modo, cab, errorCab, datos]);
 
+  const c = useColoresGrafico(); // ejes y grilla con los colores del tema
   const option = useMemo(() => {
     const cruda = datos.Curva ?? [];
     if (cruda.length < 2) return null;
@@ -120,14 +122,15 @@ export default function VistaDuracionRepuestos({
         min: 0,
         max: xMax,
         splitLine: { show: false },
-        axisLabel: { formatter: (v) => num(v), showMaxLabel: false },
+        nameTextStyle: { color: c.suave },
+        axisLabel: { color: c.suave, formatter: (v) => num(v), showMaxLabel: false },
       },
       yAxis: {
         type: "value",
         min: 0,
         max: 1,
-        splitLine: { lineStyle: { type: "dashed", opacity: 0.6 } },
-        axisLabel: { formatter: (v) => `${Math.round(v * 100)}%` },
+        splitLine: { lineStyle: { color: c.borde, type: "dashed", opacity: 0.6 } },
+        axisLabel: { color: c.suave, formatter: (v) => `${Math.round(v * 100)}%` },
       },
       series: [
         {
@@ -193,7 +196,7 @@ export default function VistaDuracionRepuestos({
         },
       ],
     };
-  }, [datos]);
+  }, [datos, c]);
 
   const disc = discontinuado(datos.UltimoCambio);
   const sinMediana = datos.Mediana == null && datos.P25 != null;

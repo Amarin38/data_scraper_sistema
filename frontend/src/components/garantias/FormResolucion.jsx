@@ -60,7 +60,7 @@ export default function FormResolucion({ item, onGuardado, onRecargar }) {
   const cambiado =
     Object.keys(base).some((k) => base[k] !== form[k]) ||
     idsProveedores(proveedores) !== idsProveedores(item.Proveedores);
-  const errores = erroresFechas(form, item.FechaColocado);
+  const errores = erroresFechas(form, item.FechaColocadoDesde);
   const ocupado = estado.guardando || estado.enviando;
   const puedeGuardar =
     cambiado && Object.keys(errores).length === 0 && !ocupado;
@@ -232,7 +232,7 @@ export default function FormResolucion({ item, onGuardado, onRecargar }) {
           title={
             resuelto
               ? "Le manda este repuesto por mail a la cabecera que lo cargó"
-              : "Se puede mandar cuando el repuesto tiene resolución (reconocida, no reconocida o anulada)"
+              : "Se puede mandar cuando el repuesto deja de estar pendiente"
           }
         >
           {estado.enviando

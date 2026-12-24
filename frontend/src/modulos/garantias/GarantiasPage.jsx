@@ -3,6 +3,7 @@ import { getCacheado } from "../../api/client.js";
 import { diaSiguiente } from "../../components/garantias/formato.js";
 import { FILTRO_ESTADO } from "../../components/garantias/filtros.js";
 import ListaGarantias from "../../components/garantias/ListaGarantias.jsx";
+import { FILTRO_BUSCAR } from "../../components/grafico/busqueda.js";
 import Filtros from "../../components/grafico/Filtros.jsx";
 import { garantias_cabeceras_ep } from "../../constants.js";
 
@@ -41,6 +42,13 @@ const filtrosConfig = [
   },
   {
     tipo: "texto",
+    campo: "id_viejo",
+    etiqueta: "ID viejo",
+    placeholder: "Buscar…",
+    clase: "gar-filtro-num",
+  },
+  {
+    tipo: "texto",
     campo: "interno",
     etiqueta: "Interno",
     placeholder: "Buscar…",
@@ -60,6 +68,7 @@ const filtrosConfig = [
     placeholder: "Nombre o código",
     clase: "gar-filtro-proveedor",
   },
+  { ...FILTRO_BUSCAR, campo: "repuesto", clase: "gar-filtro-repuesto" },
   {
     tipo: "texto",
     campo: "falla",
@@ -78,6 +87,9 @@ const filtrosConfig = [
   FILTRO_ESTADO,
 ];
 
+// campos que se escriben: esos esperan ESPERA; desplegables, fechas y estado van al instante
+const TEXTOS = new Set(["id_viejo", "repuesto", "id", "interno", "linea", "item", "falla", "proveedor"]);
+
 const numero = (v) => (/^\d+$/.test(v.trim()) ? v.trim() : ""); // si no es número, el filtro no va
 
 export default function GarantiasPage() {
@@ -85,9 +97,14 @@ export default function GarantiasPage() {
   const [estables, setEstables] = useState(null);
 
   useEffect(() => {
-    const t = setTimeout(() => setEstables(valores), ESPERA);
+    if (!valores || valores === estables) return;
+    // primera carga o cambio de un desplegable/fecha: al instante; tipeo: espera
+    const tipeo =
+      estables !== null &&
+      Object.keys(valores).some((k) => TEXTOS.has(k) && valores[k] !== estables[k]);
+    const t = setTimeout(() => setEstables(valores), tipeo ? ESPERA : 0);
     return () => clearTimeout(t);
-  }, [valores]);
+  }, [valores, estables]);
 
   // a la API: "hasta" incluye el día elegido (la API lo toma exclusivo); textos sin espacios de más
   const filtros = useMemo(
@@ -98,6 +115,8 @@ export default function GarantiasPage() {
         interno: numero(estables.interno),
         linea: numero(estables.linea),
         item: numero(estables.item),
+        id_viejo: numero(estables.id_viejo),
+        repuesto: estables.repuesto.trim(),
         falla: estables.falla.trim(),
         proveedor: estables.proveedor.trim(),
         hasta: diaSiguiente(estables.hasta),

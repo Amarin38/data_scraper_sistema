@@ -4,6 +4,7 @@ import { useAuth } from "../../auth/AuthContext.jsx";
 import { esOwner } from "../../auth/esOwner.js";
 import { SECCIONES, puedeVer, rutaInicial } from "../../auth/secciones.js";
 import { admin_ep, inicio_ep } from "../../constants.js";
+import { precargarPagina } from "../../modulos/paginas.js";
 import DatosActualizados from "./DatosActualizados.jsx";
 import MenuUsuario from "./MenuUsuario.jsx";
 
@@ -151,6 +152,8 @@ export default function Navbar() {
             key={item.to}
             to={item.to}
             aria-label={item.label}
+            onPointerEnter={() => precargarPagina(item.to)}
+            onFocus={() => precargarPagina(item.to)}
             title={plegada ? item.label : undefined}
             className={({ isActive }) => (isActive ? "tab activa" : "tab")}
           >

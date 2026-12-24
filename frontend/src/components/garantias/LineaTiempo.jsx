@@ -8,7 +8,10 @@ const dias = (desde, hasta) =>
 export default function LineaTiempo({ item }) {
   const r = item.Resolucion;
   const pasos = [
-    ["Colocado", item.FechaColocado],
+    ["Colocado", item.FechaColocadoDesde],
+    ...(item.FechaColocadoHasta
+      ? [["Colocado hasta", item.FechaColocadoHasta]]
+      : []),
     ["Recepción", r.FechaRecepcion],
     ["Retiro proveedor", r.FechaRetiroProveedor],
     ["Entrega proveedor", r.FechaEntregaProveedor],

@@ -98,12 +98,14 @@ def listar_garantias(
     desde: datetime | None = None,
     hasta: datetime | None = None,
     item: int | None = Query(None, ge=1, le=2_147_483_647),
+    id_viejo: int | None = Query(None, ge=1, le=2_147_483_647),
     repuesto: str | None = Query(None, max_length=60),
     legajo: str | None = Query(None, max_length=10),
     interno: int | None = Query(None, ge=0, le=2_147_483_647),
     linea: int | None = Query(None, ge=0, le=2_147_483_647),
     falla: str | None = Query(None, max_length=100),
     proveedor: str | None = Query(None, max_length=60),
+    mias: bool = False,
     page: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
 ):
@@ -113,7 +115,7 @@ def listar_garantias(
         proveedor = None
         fecha = "ingreso"
     filtro = FiltroGarantias(
-        id_usuario=None if ve_todas else u.IDUsuario,
+        id_usuario=None if ve_todas and not mias else u.IDUsuario,
         id_garantia=id,
         cabecera=cabecera,
         pendientes=pendientes,
@@ -121,6 +123,7 @@ def listar_garantias(
         desde=desde,
         hasta=hasta,
         id_item=item,
+        id_viejo=id_viejo,
         repuesto=repuesto,
         legajo=legajo,
         interno=interno,
@@ -208,7 +211,7 @@ def mandar_mail(id_item: int, db: DB, _: REQ_REVISION_GARANTIAS):
     if codigo.Categoria == CategoriaResolucionEnum.PENDIENTE:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
-            "El mail se manda cuando el repuesto tiene resolución (reconocida, no reconocida o anulada)",
+            "El mail se manda cuando el repuesto deja de estar pendiente",
         )
     cabecera = getattr(garantia.Cabecera, "value", garantia.Cabecera)
     destinos = destinatarios(mails.mail_cabecera(db, cabecera))

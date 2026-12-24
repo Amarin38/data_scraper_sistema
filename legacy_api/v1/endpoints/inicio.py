@@ -1,3 +1,4 @@
+import threading
 from datetime import date
 from time import monotonic
 from typing import Annotated
@@ -24,6 +25,7 @@ from shared.db.models.repuesto_model import RepuestoModel
 from shared.db.views.consumo_mensual import t as cm
 from shared.db.views.gasto_mensual import t as gm
 from shared.db.views.gasto_mensual_deposito import t as gd
+from shared.db.session import SessionLocal
 from shared.repositories.repuesto_fijado_repository import RepuestoFijadoRepository
 
 router = APIRouter(prefix="/inicio", tags=["inicio"])
@@ -35,6 +37,29 @@ prevision = PrevisionModel
 
 _cache = {"t": 0.0, "datos": None}
 TTL = 600
+_refrescando = threading.Lock()
+
+
+def _recalcular(esperar: bool = False) -> None:
+    """Recalcula la caché con una sesión propia. Nunca hay dos recálculos a la vez:
+    sin `esperar`, si ya hay uno en curso no hace nada; con `esperar`, aguarda a que
+    termine y solo recalcula si sigue vacía."""
+    if not _refrescando.acquire(blocking=esperar):
+        return
+    try:
+        if esperar and _cache["datos"] is not None:
+            return  # lo calculó otro hilo mientras esperábamos
+        with SessionLocal() as db:
+            _cache["datos"] = get_all(db)
+            _cache["t"] = monotonic()
+    finally:
+        _refrescando.release()
+
+
+def calentar_datos_rapidos() -> None:
+    """Recalcula en un hilo aparte (arranque de la API o caché vencida)."""
+    if not _refrescando.locked():
+        threading.Thread(target=_recalcular, name="datos-rapidos", daemon=True).start()
 
 # a qué panel del front pertenece cada clave de /datos-rapidos (para filtrar por permiso)
 _PANEL_DE_CLAVE = {
@@ -60,10 +85,13 @@ consumo = func.sum(-ficha.Cantidad).label("Cantidad")
     status_code=200,
     summary="Devuelve los datos rápidos del sistema",
 )
-def get_datos_rapidos(db: DB, user: USUARIO):
-    if _cache["datos"] is None or monotonic() - _cache["t"] > TTL:  # type: ignore
-        _cache["datos"] = get_all(db)
-        _cache["t"] = monotonic()
+def get_datos_rapidos(user: USUARIO):
+    # stale-while-revalidate: vencida, se responde con lo que hay y se recalcula atrás;
+    # vacía (antes de que termine el calentamiento del arranque), se espera al cálculo
+    if _cache["datos"] is None:
+        _recalcular(esperar=True)
+    elif monotonic() - _cache["t"] > TTL:  # type: ignore
+        calentar_datos_rapidos()
     # la caché es global; cada usuario recibe vacíos los paneles que su rol no puede ver
     ok = paneles_permitidos(user.TipoUser)
     return {

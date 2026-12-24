@@ -40,6 +40,7 @@ PENDIENTES = (C.PENDIENTE,)
 RESUELTAS = (C.RECONOCIDA,)
 RECHAZADAS = (C.NO_RECONOCIDA,)
 ANULADAS = (C.ANULADA,)
+SIN_FALLAS = (C.SIN_FALLA,)
 
 _FECHAS_RESOLUCION = {
     TipoFechaEnum.RECEPCION: GarantiaResolucionModel.FechaRecepcion,
@@ -60,6 +61,7 @@ class FiltroGarantias:
     desde: datetime | None = None
     hasta: datetime | None = None  # exclusivo
     id_item: int | None = None  # IDGarantiaItem: la fila de ese repuesto en la garantía
+    id_viejo: int | None = None  # IDsViejos: ID del sistema anterior
     repuesto: str | None = None  # código (115.14, 115.1…) o descripción
     legajo: str | None = None  # contiene (sin distinguir mayúsculas)
     interno: int | None = None
@@ -103,10 +105,16 @@ def crear(
         raise Invalido("La garantía no tiene repuestos")
 
     hoy = hoy_local()
-    if any(i.get("FechaColocado") and i["FechaColocado"] > hoy for i in items):
+    if any(i.get("FechaColocadoDesde") and i["FechaColocadoDesde"] > hoy for i in items):
         raise Invalido("La fecha de colocación no puede ser futura")
+    if any(
+        i.get("FechaColocadoHasta")
+        and not i["FechaColocadoDesde"] <= i["FechaColocadoHasta"] <= hoy
+        for i in items
+    ):
+        raise Invalido("«Colocado hasta» tiene que estar entre «Colocado desde» y hoy")
     minimo = _hace_anios(hoy, ANIOS_COLOCACION)
-    if any(i.get("FechaColocado") and i["FechaColocado"] < minimo for i in items):
+    if any(i.get("FechaColocadoDesde") and i["FechaColocadoDesde"] < minimo for i in items):
         raise Invalido(f"La fecha de colocación no puede tener más de {ANIOS_COLOCACION} años")
 
     if clave_envio is not None:
@@ -355,6 +363,7 @@ _CATEGORIAS_ESTADO = {
     EstadoGarantiaEnum.RESUELTA: RESUELTAS,
     EstadoGarantiaEnum.RECHAZADA: RECHAZADAS,
     EstadoGarantiaEnum.ANULADA: ANULADAS,
+    EstadoGarantiaEnum.SIN_FALLA: SIN_FALLAS,
 }
 
 
@@ -375,6 +384,8 @@ def _condiciones_item(f: FiltroGarantias) -> list:
         )
     if f.id_item is not None:
         c.append(GarantiaItemModel.IDGarantiaItem == f.id_item)
+    if f.id_viejo is not None:
+        c.append(GarantiaItemModel.IDsViejos == f.id_viejo)
     if f.repuesto:
         c.append(GarantiaItemModel.repuesto.has(_condicion_repuesto(f.repuesto)))
     if f.interno is not None:

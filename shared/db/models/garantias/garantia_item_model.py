@@ -37,7 +37,9 @@ class GarantiaItemModel(dbbase):
     Cantidad: Mapped[int] = mapped_column(Integer, nullable=False)
     Linea: Mapped[int | None] = mapped_column(Integer)
     Interno: Mapped[int | None] = mapped_column(Integer)
-    FechaColocado: Mapped[date | None] = mapped_column(Date)
+    FechaColocadoDesde: Mapped[date | None] = mapped_column(Date)
+    FechaColocadoHasta: Mapped[date | None] = mapped_column(Date)
+    IDsViejos: Mapped[int | None] = mapped_column()  # ID del sistema anterior (se puede repetir)
     Detalle: Mapped[str | None] = mapped_column(Text)
     IDPlanilla: Mapped[int | None] = mapped_column(
         Integer, unique=True

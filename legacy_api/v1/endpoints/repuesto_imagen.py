@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse, Response
 
 from legacy_api import imagenes_repuesto as imagenes
 from legacy_api.deps import DB
+from legacy_api.cache import cachear
 from legacy_api.schemas.repuesto_imagen_schema import RepuestoImagenOut
 from shared.repositories.repuesto_imagen_repository import RepuestoImagenRepository
 
@@ -14,6 +15,7 @@ repo = RepuestoImagenRepository()
 
 
 @router.get("/{id_repuesto}/imagenes", response_model=list[RepuestoImagenOut])
+@cachear(list[RepuestoImagenOut], ttl=60)
 def listar_imagenes(id_repuesto: int, db: DB):
     codigo = repo.codigo(db, id_repuesto)
     if codigo is None:

@@ -18,9 +18,23 @@ _COLORES = {
 _SIMBOLO = {"ok": "✓", "cortesia": "✓", "mal": "✕", "pend": "⏳", "gris": "–"}
 
 
+# qué tiene que hacer el pañol, según la resolución (textos de Garantías, tal cual)
+_INSTRUCCION = {
+    C.RECONOCIDA: "HACER RETORNO DE GARANTÍA Y DESPACHAR AL U33.",
+    C.NO_RECONOCIDA: "HACER RETORNO DE GARANTÍA Y DESPACHAR NUEVAMENTE AL COCHE.",
+    C.SIN_FALLA: "HACER RETORNO A GARANTÍA, DESPACHAR AL U33 Y AVISAR AL PERSONAL DE TÉCNICA QUE CORRESPONDA.",
+    C.ANULADA: "VOLVER A CARGAR LA GARANTÍA DE FORMA CORRECTA.",
+}
+
+
 def _sin_ceros(v) -> str:
     s = str(v or "").strip()
     return str(int(s)) if s.isdigit() else s
+
+
+def _periodo(desde, hasta) -> str | None:
+    """'10/07/2026' o '10/07/2026 al 11/07/2026'."""
+    return " al ".join(f.strftime("%d/%m/%Y") for f in (desde, hasta) if f) or None
 
 
 def _minuscula(texto: str) -> str:
@@ -38,6 +52,8 @@ def _respuesta(codigo) -> tuple[str, str]:
         return "Reconocida", "La garantía de este repuesto fue reconocida."
     if codigo.Categoria == C.ANULADA:
         return "Anulada", f"La carga de este repuesto se anuló: {_minuscula(codigo.Descripcion)}."
+    if codigo.Categoria == C.SIN_FALLA:
+        return "Sin falla", "Se revisó el repuesto y no presenta fallas."
     return "No reconocida", f"La garantía no fue reconocida: {_minuscula(codigo.Descripcion)}."
 
 
@@ -51,13 +67,14 @@ def armar(garantia, item, codigo) -> tuple[str, str, str]:
     titulo, explicacion = _respuesta(codigo)
     motivo = (item.resolucion.Motivo or "").strip()
     tono = codigo.Tono if codigo.Tono in _COLORES else "gris"
+    instruccion = _INSTRUCCION.get(codigo.Categoria)
     color, fondo, borde = _COLORES[tono]
 
     datos = [
         ("Cantidad", item.Cantidad),
         ("Interno", item.Interno),
         ("Línea", item.Linea),
-        ("Colocado", item.FechaColocado.strftime("%d/%m/%Y") if item.FechaColocado else None),
+        ("Colocado", _periodo(item.FechaColocadoDesde, item.FechaColocadoHasta)),
     ]
     datos = [(t, v) for t, v in datos if v not in (None, "")]
 
@@ -79,6 +96,7 @@ def armar(garantia, item, codigo) -> tuple[str, str, str]:
         f"Garantía N° {garantia.IDGarantia} · ítem {item.IDGarantiaItem} · {cabecera}",
         f"Ingresó el {ingreso}" + (f" · Legajo {garantia.Legajo}" if garantia.Legajo else ""),
         "",
+        *([f"QUÉ HACER: {instruccion}", ""] if instruccion else []),
         "Ante cualquier duda, respondé este mail.",
         "División Garantías · Megabus",
     ]
@@ -98,6 +116,16 @@ def armar(garantia, item, codigo) -> tuple[str, str, str]:
         f'<div style="font-size:11px;font-weight:700;color:{color};text-transform:uppercase;letter-spacing:.05em">Motivo</div>'
         f'<div style="font-size:15px;color:#1e293b;margin-top:4px;white-space:pre-wrap">{e(motivo)}</div></div>'
         if motivo
+        else ""
+    )
+    bloque_instruccion = (
+        '<tr><td style="padding:0 24px 20px">'
+        '<table role="presentation" width="100%" cellspacing="0" style="background:#0f172a;border-radius:10px">'
+        '<tr><td style="padding:14px 18px">'
+        '<div style="font-size:11px;font-weight:700;color:#cbd5e1;text-transform:uppercase;letter-spacing:.05em">Qué tenés que hacer</div>'
+        f'<div style="font-size:16px;font-weight:700;line-height:1.4;color:#ffffff;margin-top:4px">{e(instruccion)}</div>'
+        "</td></tr></table></td></tr>"
+        if instruccion
         else ""
     )
     legajo = f" &nbsp;·&nbsp; Legajo {e(garantia.Legajo)}" if garantia.Legajo else ""
@@ -134,6 +162,7 @@ def armar(garantia, item, codigo) -> tuple[str, str, str]:
   <div style="font-size:14px;color:#334155;margin-top:4px;white-space:pre-wrap">{e(item.Detalle or "—")}</div>
 </td></tr>
 
+{bloque_instruccion}
 <tr><td style="padding:14px 24px 18px;border-top:1px solid #e2e8f0;font-size:13px;color:#475569">
   Ante cualquier duda, respondé este mail.<br>División Garantías · Megabus
 </td></tr>
