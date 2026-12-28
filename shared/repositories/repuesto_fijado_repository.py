@@ -1,3 +1,4 @@
+import re
 from datetime import date
 
 from sqlalchemy import delete, func, select
@@ -8,6 +9,8 @@ from shared.core.enums import CabecerasEnum, TipoMovEnum
 from shared.db.models import FichaStockModel, RepuestoFijadoModel, RepuestoModel
 from shared.db.models.repuesto_model import codigo_expr
 from shared.repositories.base_repository import BaseRepository
+
+ES_CODIGO = re.compile(r"^\d+(\.\d*)?$")  # igual que separarBusqueda del front
 
 
 class RepuestoFijadoRepository(BaseRepository[RepuestoFijadoModel]):
@@ -83,11 +86,14 @@ class RepuestoFijadoRepository(BaseRepository[RepuestoFijadoModel]):
         )
         db.commit()
 
-    def buscar(self, db, q: str, limite: int = 15):
-        """Cada palabra de q debe aparecer en 'código | descripción' (sin distinguir mayúsculas)."""
+    def buscar(self, db, q: str, limite: int = 1000):
+        """Con forma de código, los que empiezan así; si no, cada palabra en 'código · descripción'."""
         codigo = codigo_expr()
         texto = func.concat(codigo, " · ", self.rep.Descripcion)
         stmt = select(self.rep.IDRepuesto, codigo.label("Codigo"), self.rep.Descripcion)
-        for palabra in q.split():
-            stmt = stmt.where(texto.icontains(palabra, autoescape=True))
+        if ES_CODIGO.match(q):
+            stmt = stmt.where(codigo.startswith(q.lstrip("0"), autoescape=True))
+        else:
+            for palabra in q.split():
+                stmt = stmt.where(texto.icontains(palabra, autoescape=True))
         return db.execute(stmt.order_by(codigo).limit(limite)).all()

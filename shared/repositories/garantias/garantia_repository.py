@@ -241,7 +241,7 @@ def listar(
     return resumenes, total
 
 
-def buscar_repuestos(db: Session, texto: str, limite: int = 20) -> list[dict]:
+def buscar_repuestos(db: Session, texto: str, limite: int = 1000) -> list[dict]:
     """Para el buscador del pañol: por descripción o por código (115.14, 115.1…, 115)."""
     familia = func.ltrim(RepuestoModel.Familia, "0")
     articulo = func.ltrim(RepuestoModel.Articulo, "0")
@@ -253,7 +253,7 @@ def buscar_repuestos(db: Session, texto: str, limite: int = 20) -> list[dict]:
             RepuestoModel.Descripcion,
         )
         .where(_condicion_repuesto(texto))
-        .order_by(RepuestoModel.Descripcion)
+        .order_by(RepuestoModel.Familia, RepuestoModel.Articulo)
         .limit(limite)
     ).all()
     return [

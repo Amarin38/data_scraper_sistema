@@ -1,4 +1,3 @@
-import re
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
@@ -11,7 +10,7 @@ from legacy_api.schemas.comparador import (
     ResumenRepuestoOut,
 )
 from legacy_api.schemas.ficha_stock_schema import FichaStockOut, FichaStockPaginadoOut
-from legacy_api.schemas.repuesto_schema import RepuestoOffsetOut
+from legacy_api.schemas.inicio_schema import RepuestoBusquedaOut
 from pipeline.compute.prevision import ComputePrevision
 from shared.core.enums import FormatoEnum
 from shared.repositories.comparador_repository import ComparadorRepository
@@ -27,10 +26,10 @@ from shared.repositories.existencia_stock_repository import (
     rango_meses,
 )
 from shared.repositories.ficha_stock_repository import FichaStockRepository
-from shared.repositories.repuesto_repository import RepuestoRepository
+from shared.repositories.repuesto_fijado_repository import RepuestoFijadoRepository
 
 router = APIRouter(prefix="/comparador", tags=["comparador"])
-repo_repuesto = RepuestoRepository()
+repo_repuesto = RepuestoFijadoRepository()
 repo_existencia = ExistenciaStockRepository()
 repo_prevision = PrevisionRepository()
 repo_duracion = DuracionRepuestosRepository()
@@ -42,7 +41,6 @@ MAX_RESUMEN = 4
 # mismos valores por defecto que la página Repuestos: demanda de 12 meses, mínimo 1 y máximo 2 meses
 MESES_MIN = 1
 MESES_MAX = 2
-ES_CODIGO = re.compile(r"^\d+(\.\d*)?$")  # igual que separarBusqueda del front
 IDS = r"^\d{1,9}(,\d{1,9}){0,3}$"  # de 1 a 4 ids, cada uno de hasta 9 dígitos
 
 
@@ -86,25 +84,14 @@ def _resumen(db, fila: dict) -> dict:
 
 @router.get(
     "/repuestos",
-    response_model=RepuestoOffsetOut,
+    response_model=list[RepuestoBusquedaOut],
     summary="Busca repuestos por código o descripción (para elegir qué comparar).",
 )
 def buscar_repuestos(
     db: DB,
     buscar: Annotated[str, Query(min_length=1, max_length=60)],
-    limit: Annotated[int, Query(ge=1, le=50)] = 20,
 ):
-    texto = buscar.strip()
-    es_codigo = bool(ES_CODIGO.match(texto))
-    return repo_repuesto.get_repuestos(
-        db,
-        None,
-        None if es_codigo else texto,
-        texto if es_codigo else None,
-        False,
-        limit,
-        0,
-    )
+    return repo_repuesto.buscar(db, buscar.strip())
 
 
 @router.get(

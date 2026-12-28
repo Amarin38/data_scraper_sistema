@@ -153,6 +153,7 @@ class CalidadOut(BaseModel):
 
 # ---------- usuarios ----------
 class UsuarioAdminOut(BaseModel):
+    yo: bool = False  # es el usuario que consulta
     id: int
     usuario: str
     tipo: str

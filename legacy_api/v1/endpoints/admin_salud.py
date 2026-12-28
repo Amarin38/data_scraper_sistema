@@ -31,9 +31,11 @@ WHERE datname = current_database() AND backend_type = 'client backend'
 ORDER BY state_change"""
 
 _TABLAS = """
-SELECT relname, pg_total_relation_size(relid), n_live_tup, n_dead_tup,
-       last_autovacuum, GREATEST(last_analyze, last_autoanalyze)
-FROM pg_stat_user_tables
+SELECT s.relname, pg_total_relation_size(s.relid),
+       -- sin estadísticas (base recién restaurada) sirve la estimación del catálogo
+       CASE WHEN s.n_live_tup > 0 THEN s.n_live_tup ELSE GREATEST(c.reltuples, 0)::bigint END,
+       s.n_dead_tup, s.last_autovacuum, GREATEST(s.last_analyze, s.last_autoanalyze)
+FROM pg_stat_user_tables s JOIN pg_class c ON c.oid = s.relid
 ORDER BY 2 DESC LIMIT 15"""
 
 _INDICES = """
@@ -42,15 +44,18 @@ FROM pg_stat_user_indexes s JOIN pg_index i ON i.indexrelid = s.indexrelid
 WHERE s.idx_scan = 0 AND NOT i.indisunique AND NOT i.indisprimary
 ORDER BY 3 DESC LIMIT 15"""
 
+# la conexión que escucha los avisos (LISTEN) siempre está `idle`: cerrarla corta el tiempo real
 _CERRAR = """
 SELECT pg_terminate_backend(pid) FROM pg_stat_activity
 WHERE pid = :pid AND datname = current_database() AND backend_type = 'client backend'
-  AND state = 'idle' AND pid <> pg_backend_pid()"""
+  AND state = 'idle' AND pid <> pg_backend_pid()
+  AND upper(left(query, 6)) <> 'LISTEN'"""
 
 _CERRAR_INACTIVAS = """
 SELECT count(*) FILTER (WHERE pg_terminate_backend(pid)) FROM pg_stat_activity
 WHERE datname = current_database() AND backend_type = 'client backend'
   AND state = 'idle' AND pid <> pg_backend_pid()
+  AND upper(left(query, 6)) <> 'LISTEN'
   AND state_change < now() - make_interval(mins => :minutos)"""
 
 
@@ -111,7 +116,7 @@ def cerrar_conexion(pid: int, db: DB, u: REQ_OWNER):
     """Cierra una conexión inactiva (`idle`); nunca una activa ni una en transacción."""
     _exigir_sin_carga(db)
     if db.scalar(text(_CERRAR), {"pid": pid}) is None:
-        raise HTTPException(409, "La conexión ya no está inactiva")
+        raise HTTPException(409, "La conexión ya no está inactiva o es la de los avisos")
     return {"cerrada": True}
 
 

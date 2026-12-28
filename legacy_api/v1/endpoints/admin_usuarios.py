@@ -22,7 +22,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 _hasher = PasswordHash.recommended()  # argon2
 
 
-def _salida(u: UsuarioModel) -> UsuarioAdminOut:
+def _salida(u: UsuarioModel, yo: bool = False) -> UsuarioAdminOut:
     return UsuarioAdminOut(
         id=u.IDUsuario,
         usuario=u.User,
@@ -30,6 +30,7 @@ def _salida(u: UsuarioModel) -> UsuarioAdminOut:
         cabecera=u.Cabecera.value if u.Cabecera else None,
         activo=u.Activo,
         ultimo_login=u.UltimoLogin,
+        yo=yo,
     )
 
 
@@ -56,7 +57,8 @@ def opciones_usuario(_: REQ_OWNER):
 @router.get("/usuarios", response_model=list[UsuarioAdminOut])
 def listar_usuarios(db: DB, u: REQ_OWNER):
     return [
-        _salida(x) for x in db.scalars(select(UsuarioModel).order_by(UsuarioModel.User))
+        _salida(x, x.IDUsuario == u.IDUsuario)
+        for x in db.scalars(select(UsuarioModel).order_by(UsuarioModel.User))
     ]
 
 
@@ -107,4 +109,4 @@ def editar_usuario(id_usuario: int, body: UsuarioEditarIn, db: DB, u: REQ_OWNER)
     db.commit()
     olvidar_usuario(usuario.IDUsuario)
     db.refresh(usuario)
-    return _salida(usuario)
+    return _salida(usuario, yo)

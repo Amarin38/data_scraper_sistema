@@ -10,6 +10,7 @@ from legacy_api.v1.endpoints import (
     admin_imagenes,
     admin_permisos,
     admin_salud,
+    admin_servidor,
     admin_usuarios,
     auth,
     comparador,
@@ -77,6 +78,7 @@ for router_admin in (
     admin_imagenes,
     admin_permisos,
     admin_salud,
+    admin_servidor,
     admin_usuarios,
 ):
     api_router.include_router(router_admin.router)
