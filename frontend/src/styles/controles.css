@@ -370,6 +370,44 @@ select.control {
   overflow-wrap: anywhere;
 }
 
+/* ---------- resumen con estado (Datos resumen) ---------- */
+.datos-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.datos-resumen dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.datos-resumen :is(.ok, .aviso, .mal) dt::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--punto-estado);
+}
+
+.datos-resumen .ok { --punto-estado: var(--gar-ok-punto); }
+.datos-resumen .aviso { --punto-estado: var(--gar-pend-punto); }
+.datos-resumen .mal { --punto-estado: var(--gar-mal-punto); }
+
+/* solo lo que hay que mirar se destaca */
+.datos-resumen .aviso { border-color: var(--gar-pend-punto); }
+.datos-resumen .mal { border-color: var(--gar-mal-punto); }
+
+.dato-detalle {
+  overflow: hidden;
+  color: var(--texto-suave);
+  font-size: var(--fs-chico);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---------- mensajes (Mensaje) ---------- */
 .mensaje {
   margin: 0;
@@ -550,4 +588,83 @@ textarea.control {
 .plegable-cab.plegable-cab:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 4px;
+}
+
+/* ---------- lista desplegable (Popover + ListaOpciones) ---------- */
+.lista-pop {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1px solid var(--pop-borde);
+  border-radius: var(--radio-grande);
+  background: var(--pop-fondo);
+  color: var(--pop-texto);
+  box-shadow: var(--sombra-pop);
+}
+
+.lista-pop ul {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.lista-pop .campo-ancla {
+  flex: none;
+  margin-bottom: 8px;
+}
+
+.lista-pop label,
+.lista-pop button.lista-opcion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radio-medio);
+  cursor: var(--cur-pointer);
+}
+
+.lista-pop button.lista-opcion {
+  width: 100%;
+  min-height: var(--alto-campo);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--fs-campo);
+  text-align: left;
+  box-shadow: none;
+}
+
+.lista-pop label:hover,
+.lista-pop button.lista-opcion:hover:not(:disabled) {
+  box-shadow: none;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.lista-pop li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lista-vacio {
+  padding: 6px 8px;
+  opacity: 0.6;
+}
+
+.lista-aviso {
+  margin: 8px 0 0;
+  font-size: var(--fs-chico);
+  opacity: 0.7;
+}
+
+@media (max-width: 768px) {
+  .lista-pop label {
+    padding: 12px 8px;
+  }
 }

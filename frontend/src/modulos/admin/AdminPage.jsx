@@ -9,24 +9,20 @@ import Mensaje from "../../components/controles/Mensaje.jsx";
 import Pestanas from "../../components/controles/Pestanas.jsx";
 import { admin_base_ep } from "../../constants.js";
 
-// cada herramienta se descarga y se monta la primera vez que se abre; después queda oculta
-const PANELES = {
-  salud: lazy(() => import("../../components/admin/PanelSalud.jsx")),
-  carga: lazy(() => import("../../components/admin/PanelCargaCopia.jsx")),
-  calidad: lazy(() => import("../../components/admin/PanelCalidadImagenes.jsx")),
-  usuarios: lazy(() => import("../../components/admin/PanelUsuarios.jsx")),
-  permisos: lazy(() => import("../../components/admin/PanelPermisos.jsx")),
-};
-
-const PESTANAS = [
+// pestañas: [id, nombre, panel]. Sin panel = la dibuja ConsolaSql. Cada panel se descarga
+// y se monta la primera vez que se abre; después queda oculto. Pestaña nueva: una línea acá.
+const HERRAMIENTAS = [
   ["sql", "Consulta"],
   ["der", "DER"],
-  ["salud", "Salud"],
-  ["carga", "Carga y copia"],
-  ["calidad", "Calidad e imágenes"],
-  ["usuarios", "Usuarios"],
-  ["permisos", "Permisos"],
+  ["estado", "Estado", lazy(() => import("../../components/admin/PanelEstado.jsx"))],
+  [
+    "accesos",
+    "Usuarios y permisos",
+    lazy(() => import("../../components/admin/PanelAccesos.jsx")),
+  ],
+  ["imagenes", "Imágenes", lazy(() => import("../../components/admin/PanelImagenes.jsx"))],
 ];
+const PANELES = HERRAMIENTAS.filter(([, , Panel]) => Panel);
 
 function Admin() {
   const [vista, setVista] = useState("sql");
@@ -48,8 +44,7 @@ function Admin() {
 
   function abrir(clave) {
     setVista(clave);
-    if (clave in PANELES)
-      setAbiertas((a) => (a.has(clave) ? a : new Set(a).add(clave)));
+    setAbiertas((a) => (a.has(clave) ? a : new Set(a).add(clave)));
   }
 
   // "Ver" de Calidad: abre la consulta en la consola y la ejecuta
@@ -66,7 +61,7 @@ function Admin() {
         <div className="admin-grupo">
           <Badge tono={esProd ? "aviso" : "neutro"}>Base: {base ?? "…"}</Badge>
           <Pestanas
-            opciones={PESTANAS}
+            opciones={HERRAMIENTAS}
             valor={vista}
             onCambio={abrir}
             etiqueta="Herramientas"
@@ -76,8 +71,8 @@ function Admin() {
 
       <ConsolaSql ref={consola} vista={vista} onVista={setVista} />
 
-      {Object.entries(PANELES).map(
-        ([clave, Panel]) =>
+      {PANELES.map(
+        ([clave, , Panel]) =>
           abiertas.has(clave) && (
             <div
               key={clave}

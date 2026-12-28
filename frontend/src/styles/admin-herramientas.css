@@ -134,15 +134,49 @@
 
 .admin-herr-col.una { grid-template-rows: minmax(0, 1fr); }
 
-.admin-herr-salud {
+/* Estado: bloques en 3 columnas × 2 filas; "alto" ocupa las dos filas */
+.admin-bloques {
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 1.15fr 1fr 1.15fr;
+  grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
   gap: 10px;
 }
 
-.admin-herr-salud .ancha { grid-column: 1 / -1; }
+.admin-bloque {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.admin-bloque.alto { grid-row: span 2; }
+
+/* cabeceras parejas, tengan o no botones */
+.admin-bloque .tarjeta-cab-gen {
+  box-sizing: border-box;
+  min-height: 46px;
+}
+
+/* la consulta usa lo que sobra y se corta: nunca empuja al botón fuera de la tabla */
+.admin-bloque .admin-tab td.sql {
+  width: 100%;
+  max-width: 0;
+}
+
+/* nombre con la barra de cuánto ocupa */
+.admin-espacio {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-espacio i {
+  width: var(--parte);
+  min-width: 2px;
+  height: 3px;
+  border-radius: var(--radio-pildora);
+  background: var(--acento);
+}
 
 .admin-tarjeta {
   min-height: 0;
@@ -215,6 +249,15 @@
   color: var(--texto-suave);
 }
 
+.admin-tab tr.clickeable { cursor: var(--cur-pointer); }
+.admin-tab td.fuerte { font-weight: 600; }
+
+/* grilla de permisos: casillas centradas y la columna del rol filtrado marcada */
+.admin-tab .tilde { text-align: center; }
+.admin-tab td.tilde .check-filtro { justify-content: center; }
+.admin-tab .marcada { background: var(--acento-suave); }
+.admin-tab th.marcada { color: var(--acento-claro); }
+
 .admin-tab td.acciones {
   overflow: visible;
   white-space: nowrap;
@@ -278,11 +321,7 @@
 .admin-tab tbody tr:hover { background: var(--tabla-hover-fondo); }
 .admin-tab td { padding: 7px 12px; }
 
-/* KPI más claros */
-
-/* salud: la tabla de conexiones se ajusta a su contenido y las otras dos usan el resto */
-
-/* carga + copia a test en una pestaña */
+/* dos tarjetas lado a lado */
 .admin-doble {
   min-height: 0;
   display: grid;
@@ -291,13 +330,11 @@
   gap: 10px;
 }
 
-/* columna dividida en dos mitades iguales */
-.admin-doble-col {
-  min-height: 0;
-  display: grid;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
+/* usuarios: más lugar que la grilla de permisos */
+.admin-doble.accesos { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+
+/* botón al otro extremo de los demás */
+.maestros-botones .a-la-izquierda { margin-right: auto; }
 
 /* tarjetas de las pestañas combinadas (cabecera con estado y botón) */
 .tarjeta-cab-gen {
@@ -323,3 +360,29 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr);
 }
+
+/* ventanas angostas: menos columnas; en el celular, una debajo de la otra */
+@media (max-width: 1200px) {
+  .admin-bloques {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+
+  .admin-bloque.alto { grid-row: auto; }
+}
+
+@media (max-width: 900px) {
+  .admin-bloques,
+  .admin-doble,
+  .admin-doble.accesos {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: minmax(260px, auto);
+    overflow: auto;
+  }
+}
+
+/* filas bajas aunque tengan botón */
+.admin-bloque .admin-tab td.acciones,
+.accesos .admin-tab td.acciones { padding-block: 1px; }

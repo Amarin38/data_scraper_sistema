@@ -47,6 +47,7 @@ export default function PanelImagenes() {
 
   return (
     <Tarjeta
+      marco
       titulo="Imágenes de repuestos"
       estado={
         aviso ??

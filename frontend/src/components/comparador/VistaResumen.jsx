@@ -714,7 +714,13 @@ export default function VistaResumen() {
 
   return (
     <div className="comparador-col">
-      <SelectorRepuestos cantidad={ids.length} max={MAX} onAgregar={agregar} />
+      <SelectorRepuestos
+        ids={ids}
+        elegidos={datos}
+        max={MAX}
+        onAgregar={agregar}
+        onQuitar={quitar}
+      />
 
       {ids.length === 0 && (
         <Mensaje tipo="vacio">

@@ -230,7 +230,6 @@
   .lb-cab { letter-spacing: 0; font-size: 0.62rem; }
 
   /* ---- Inicio: botones con tamaño táctil (≥ 40–44 px) ---- */   /* 16 px: iOS no hace zoom al enfocar */
-  .fijados-pop label { padding: 12px 8px; }
 
   .inicio-agregar { width: 210px; }
   .inicio-agregar-mas { width: 32px; height: 32px; font-size: 20px; }

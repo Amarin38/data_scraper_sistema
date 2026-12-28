@@ -7,7 +7,8 @@ import Casilla from "../controles/Casilla.jsx";
 import TablaSimple from "../controles/TablaSimple.jsx";
 import Tarjeta from "../controles/Tarjeta.jsx";
 
-export default function PanelPermisos() {
+/** Grilla secciones × roles. `rol`: el filtrado en Usuarios, su columna se marca. */
+export default function PanelPermisos({ rol: marcado }) {
   const { datos, error, cargando, recargar } = useAdminDatos(admin_permisos_ep);
   const [borrador, setBorrador] = useState(null); // null = sin cambios sin guardar
   const [aviso, setAviso] = useState(null);
@@ -40,6 +41,18 @@ export default function PanelPermisos() {
       listo={!!datos}
       cargando={cargando}
       onActualizar={recargar}
+      acciones={
+        borrador && (
+          <>
+            <Boton chico variante="principal" onClick={guardar}>
+              Guardar
+            </Boton>
+            <Boton chico onClick={() => setBorrador(null)}>
+              Descartar
+            </Boton>
+          </>
+        )
+      }
     >
       {() => (
         <div className="admin-herr-col">
@@ -53,6 +66,7 @@ export default function PanelPermisos() {
               { titulo: "Sección", clase: "crece", render: (s) => s.nombre },
               ...datos.roles.map((rol) => ({
                 titulo: rol,
+                clase: rol === marcado ? "tilde marcada" : "tilde",
                 render: (s) => (
                   <Casilla
                     marcado={(permisos[rol] ?? []).includes(s.id)}
@@ -63,14 +77,6 @@ export default function PanelPermisos() {
               })),
             ]}
           />
-          <div className="admin-inline">
-            <Boton variante="principal" onClick={guardar} disabled={!borrador}>
-              Guardar
-            </Boton>
-            <Boton onClick={() => setBorrador(null)} disabled={!borrador}>
-              Descartar
-            </Boton>
-          </div>
         </div>
       )}
     </Tarjeta>

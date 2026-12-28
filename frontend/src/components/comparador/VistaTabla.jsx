@@ -152,7 +152,7 @@ export default function VistaTabla() {
     setSel((a) =>
       a.some((p) => p[0] === rep.IDRepuesto)
         ? a
-        : [...a, [rep.IDRepuesto, rep.Codigo ?? null]],
+        : [...a, [rep.IDRepuesto, rep.Codigo ?? null, rep.Descripcion]],
     );
   }, []);
   const quitar = useCallback((id) => {
@@ -192,9 +192,12 @@ export default function VistaTabla() {
 
       <div className="comparador-acciones">
         <SelectorRepuestos
-          cantidad={ids.length}
-          max={Infinity}
+          ids={ids}
+          elegidos={sel
+            .filter((p) => p[2])
+            .map(([IDRepuesto, Codigo, Descripcion]) => ({ IDRepuesto, Codigo, Descripcion }))}
           onAgregar={agregar}
+          onQuitar={quitar}
         />
         <Boton
           onClick={agregarPorFiltros}

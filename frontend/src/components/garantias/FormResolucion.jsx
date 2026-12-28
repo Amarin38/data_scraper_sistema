@@ -23,7 +23,7 @@ const FECHAS = [
 ];
 
 const buscarProveedores = (texto) =>
-  get(proveedores_ep, { buscar: texto, limit: 20 });
+  get(proveedores_ep, { buscar: texto, limit: 200 });
 const textoProveedor = (p) =>
   p.Codigo != null ? `${p.Codigo} · ${p.RazonSocial}` : p.RazonSocial;
 const vacioANulo = (v) => (v === "" ? null : v);
@@ -176,7 +176,12 @@ export default function FormResolucion({ item, onGuardado, onRecargar }) {
             <Buscador
               buscar={buscarProveedores}
               texto={textoProveedor}
-              onElegir={agregarProveedor}
+              clave={(p) => p.IDProveedor}
+              inicial={proveedores}
+              seleccion={new Set(proveedores.map((p) => p.IDProveedor))}
+              onAlternar={(p, marcado) =>
+                marcado ? quitarProveedor(p.IDProveedor) : agregarProveedor(p)
+              }
               placeholder="Buscar por nombre o código"
             />
             {proveedores.length > 0 && (

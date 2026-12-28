@@ -250,3 +250,8 @@
   border: 1px solid var(--borde);
   border-radius: var(--radio-medio);
 }
+
+/* en la columna del resumen el buscador no se estira */
+.comparador-col > .comparador-buscar {
+  flex: none;
+}

@@ -14,6 +14,7 @@ export const admin_calidad_ep = `${admin_ep}/calidad`;
 export const admin_usuarios_ep = `${admin_ep}/usuarios`;
 export const admin_imagenes_ep = `${admin_ep}/imagenes`;
 export const admin_copia_ep = `${admin_ep}/copia-test`;
+export const admin_servidor_ep = `${admin_ep}/servidor`;
 export const admin_permisos_ep = `${admin_ep}/permisos`;
 export const datos_actualizacion_ep = "/datos/actualizacion";
 

@@ -5,8 +5,9 @@ import Mensaje from "./Mensaje.jsx";
  * (la `Tabla` de tabla/ es para datos largos con orden, selección y exportación).
  * columnas: [{ titulo, render: (fila) => nodo, clase? }] · clase "crece" ocupa el ancho libre,
  * "num" alinea a la derecha, "acciones" a la derecha sin cortar.
+ * onFila(fila): clic en cualquier parte de la fila (sumar un botón adentro para el teclado).
  */
-export default function TablaSimple({ columnas, filas, clave, vacio = "Sin datos" }) {
+export default function TablaSimple({ columnas, filas, clave, vacio = "Sin datos", onFila }) {
   if (!filas.length) return <Mensaje>{vacio}</Mensaje>;
   return (
     <div className="admin-tab-marco">
@@ -22,7 +23,11 @@ export default function TablaSimple({ columnas, filas, clave, vacio = "Sin datos
         </thead>
         <tbody>
           {filas.map((f, n) => (
-            <tr key={clave ? clave(f) : n}>
+            <tr
+              key={clave ? clave(f) : n}
+              className={onFila ? "clickeable" : undefined}
+              onClick={onFila ? () => onFila(f) : undefined}
+            >
               {columnas.map((c, i) => (
                 <td key={`${c.titulo}-${i}`} className={c.clase}>
                   {c.render(f)}
